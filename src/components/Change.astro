@@ -1,0 +1,32 @@
+---
+/** Before, command, after. */
+import Icon from './Icon.astro';
+import type { Panel } from '../data/pictures';
+interface Props { from: Panel; by: string; to: Panel; alt: string }
+const { from, by, to, alt } = Astro.props;
+const marks: Record<string, [string, string]> = { '!': ['hot', ''], '+': ['new', 'new: '], '-': ['gone', 'gone: '], '~': ['dim', ''] };
+const side = (p: Panel) => p.lines.map((l) => {
+  if (l[0] === '=') return { bar: Number(l.slice(1)) };
+  const m = marks[l[0]!];
+  // A mark may also sit inside a line, before the words that matter.
+  const body = m ? l.slice(1) : l;
+  const i = body.search(/ [~!]/);
+  return { kind: m?.[0] ?? '', say: m?.[1] ?? '', text: i < 0 ? body : body.slice(0, i + 1), tail: i < 0 ? '' : body.slice(i + 2), tailKind: i < 0 ? '' : body[i + 1] === '!' ? 'hot' : 'dim' };
+});
+const sides = [{ p: from, l: side(from) }, { p: to, l: side(to) }];
+---
+<figure class="pic" aria-label={alt}>
+  {sides.map(({ p, l }, n) => (
+    <Fragment>
+      {n === 1 && <div class="pic__by"><code>{by}</code><svg viewBox="0 0 64 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 8h58M52 2l8 6-8 6" /></svg></div>}
+      <div class="pic__side">
+        <div class="pic__head"><Icon name={p.icon} /><b>{p.title}</b></div>
+        <ul class="plain">
+          {l.map((x) => 'bar' in x
+            ? <li class="pic__bar" style={`--full: ${x.bar}%`}><span class="visually-hidden">{x.bar}% full</span></li>
+            : <li class={x.kind}>{x.say && <span class="visually-hidden">{x.say}</span>}{x.text}{x.tail && <span class={x.tailKind}>{x.tail}</span>}</li>)}
+        </ul>
+      </div>
+    </Fragment>
+  ))}
+</figure>

@@ -1,0 +1,46 @@
+---
+import Base from '../../layouts/Base.astro';
+import Route from '../../components/Route.astro';
+import { level } from '../../data/path';
+import { tiers } from '../../data/tiers';
+import { exams, stages, topics } from '../../data/topics';
+const ids = (list: { id: string }[]) => list.map((t) => `topic/${t.id}`).join(' ');
+---
+<Base title="Cloud engineer roadmap" description="Every topic from zero to cloud engineer in three levels, with a picture, a work example and practice.">
+  <div class="container">
+    <header class="head">
+      <h1>Cloud engineer roadmap</h1>
+      <p>Follow the line from top to bottom. Open a topic to learn it in a few minutes, then practise at the end of each level.</p>
+      <div class="row links">
+        <a class="btn btn--main" href="/roadmap/linux" data-open-lesson data-next={JSON.stringify(topics.map((t) => ({ id: `topic/${t.id}`, href: `/roadmap/${t.id}` })))}>Start the roadmap</a>
+        <a href="/start">Not a beginner? Find your level</a>
+      </div>
+    </header>
+    <nav class="tabs levels" aria-label="Jump to a level">
+      {tiers.map((t) => <a href={`#${t.id}`} data-line={t.id}>{t.name} <span class="muted small" data-count={ids(topics.filter((x) => x.stage.tier === t.id))}>0 of {topics.filter((x) => x.stage.tier === t.id).length}</span></a>)}
+    </nav>
+    <p class="legend"><span><i></i>Learn it now</span><span><i class="dash-box"></i>Good to know, can wait</span><span><small>Practice</small>Hands-on work is ready</span></p>
+    <div class="route">
+      {tiers.map((tier) => {
+        const { linux, cloud, planned } = level(tier.id);
+        return (
+          <section class="leg" data-line={tier.id} aria-labelledby={tier.id}>
+            <header class="leg__head"><h2 id={tier.id}>{tier.name}</h2><p>{tier.who}</p></header>
+            {stages.map((s, n) => s.tier === tier.id && <Route stage={s} n={n + 1} />)}
+            <div class="leg__end">
+              <h3>Now practise</h3>
+              <p>{linux.length} Linux missions{cloud.length ? ` and ${cloud.length} Azure labs are` : ' are'} ready. {planned} more Azure labs are planned for this level.</p>
+              <a class="btn" href={`/levels/${tier.id}`}>Open {tier.name} practice</a>
+              <p class="small muted">An exam is optional. This level fits <a href={exams[tier.id].azure.url}>{exams[tier.id].azure.name}</a> or <a href={exams[tier.id].aws.url}>{exams[tier.id].aws.name}</a>.</p>
+            </div>
+          </section>
+        );
+      })}
+    </div>
+    <p class="muted small sources">The order follows <a href="https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/az-900">Microsoft’s Azure Fundamentals</a> and <a href="https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/az-104">Azure Administrator</a> outlines, with AWS guides from <a href="https://builder.aws.com/learn">AWS Builder Center</a> and the AWS documentation. Names and links checked on 16 December 2026.</p>
+  </div>
+  <dialog class="sheet" id="lesson" aria-labelledby="lesson-name" data-pagefind-ignore>
+    <form method="dialog"><h2 id="lesson-name" tabindex="-1"></h2><button class="btn btn--small">Close</button></form>
+    <div data-lesson-box></div>
+  </dialog>
+</Base>

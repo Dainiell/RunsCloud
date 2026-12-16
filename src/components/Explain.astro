@@ -1,0 +1,13 @@
+---
+import Change from './Change.astro';
+import Replay from './Replay.astro';
+import type { Entry } from '../data/guide';
+interface Props { entry: Entry }
+const { entry: g } = Astro.props;
+---
+<div class="explain">
+  <p class="explain__what">{g.what}</p>
+  <Change from={g.from} by={g.by} to={g.to} alt={`What ${g.name} does, before and after`} />
+  <div><h3>At work</h3><p>{g.work}</p></div>
+  <div><h3>Watch it</h3><Replay entry={g} /></div>
+</div>

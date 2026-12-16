@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro';
+import Roadmap from '../components/Roadmap.astro';
+import { awsTrack } from '../data/roadmap';
+import { tiers } from '../data/tiers';
+---
+<Base title="AWS route" description="The planned AWS route, with the same job tasks as the Azure track.">
+  <div class="container">
+    <header class="head">
+      <h1>AWS, the same job on another cloud</h1>
+      <p>No AWS lab is ready yet. They follow after the Azure labs pass in a real account. Linux, Git, Terraform and Kubernetes carry over, so you keep most of what you learn on Azure.</p>
+      <div class="row"><a class="btn btn--main" href="/azure">Start with Azure</a></div>
+    </header>
+    {tiers.map((t) => <section class="level" data-line={t.id} aria-labelledby={t.id}><div class="level__name"><h2 class="plate" id={t.id}>{t.name}</h2><p>{t.who}</p></div><Roadmap provider={awsTrack} tier={t.id} /></section>)}
+  </div>
+</Base>

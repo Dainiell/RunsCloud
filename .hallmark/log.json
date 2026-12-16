@@ -1,0 +1,26 @@
+[
+ {
+  "shape": "app screen",
+  "theme": "Console",
+  "axes": "dark/grotesk-sans/chromatic-amber",
+  "hero": "split, working terminal right",
+  "nav": "top bar with search",
+  "footer": "one line",
+  "imagery": "the product itself",
+  "photos": [],
+  "entry": "terminal",
+  "fingerprint": "ticket beside terminal",
+  "sections": [
+   "hero",
+   "route"
+  ],
+  "signature": "working practice server",
+  "waived": [
+   "72",
+   "49b"
+  ],
+  "prompt": "cloud engineering training app, Azure first, Linux, AWS",
+  "date": "2026-12-16",
+  "mode": "build"
+ }
+]

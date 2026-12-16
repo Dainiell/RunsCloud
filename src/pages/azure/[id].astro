@@ -1,0 +1,131 @@
+---
+import Base from '../../layouts/Base.astro';
+import Code from '../../components/Code.astro';
+import Icon from '../../components/Icon.astro';
+import Map from '../../components/Map.astro';
+import { labPictures } from '../../data/pictures';
+import Hints from '../../components/Hints.astro';
+import Questions from '../../components/Questions.astro';
+import { labs } from '../../data/labs';
+import { azure } from '../../data/roadmap';
+import { tierName } from '../../data/tiers';
+
+export const getStaticPaths = () => labs.map((l) => ({ params: { id: l.id } }));
+const lab = labs.find((l) => l.id === Astro.params.id)!;
+const tier = azure.groups[lab.group]!.tier;
+const after = labs[labs.indexOf(lab) + 1];
+const next = after && azure.groups[after.group]!.tier === tier ? after : undefined;
+const hours = `${Math.floor(lab.minutes / 60)} h${lab.minutes % 60 ? ` ${lab.minutes % 60} min` : ''}`;
+const date = new Date(lab.docsChecked).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+/** Section, name, and the checklist steps that complete it. */
+const nav: [string, string, string?][] = [['ticket', 'Ticket'], ['parts', 'What you will use'], ['before', 'Before you start'], ['build', 'Build it', 'console cli terraform'], ['help', 'Hints and solution'], ['verify', 'Check it', 'verify'], ['fault', 'Break and fix', 'fault'], ['teardown', 'Clean up', 'teardown'], ['evidence', 'Portfolio', 'evidence'], ['interview', 'Interview'], ['sources', 'Sources']];
+const picture = labPictures[lab.id]!;
+const tested = lab.status === 'tested';
+---
+<Base title={lab.title} description={lab.summary}>
+  <div slot="under-bar" class="facts" data-line={tier}>
+    <div class="container"><dl>
+      <div class="cost"><dt>Cost</dt><dd>{lab.cost.short}</dd></div>
+      <div><dt>Level</dt><dd>{tierName(tier)}</dd></div>
+      <div class="extra"><dt>Time</dt><dd>{hours}</dd></div>
+      <div><dt>Status</dt><dd>{tested ? 'Tested' : 'Untested'}</dd></div>
+      <div class="extra"><dt>Docs checked</dt><dd>{date}</dd></div>
+      <div><dt>Budget alerts</dt><dd>do not stop spending</dd></div>
+    </dl></div>
+  </div>
+  <div class="container" data-line={tier} data-lab={lab.id}>
+    <header class="head"><h1>{lab.title}</h1><p>{lab.summary}</p></header>
+    <div class="lab">
+      <nav class="lab__nav" aria-label="Parts of this lab"><ul class="plain">{nav.map(([id, name, needs]) => <li><a href={`#${id}`} data-needs={needs}>{name}</a></li>)}</ul></nav>
+      <div>
+        <section id="ticket" aria-labelledby="h-ticket">
+          <h2 id="h-ticket">The ticket</h2>
+          <p class="muted small">From: {lab.ticket.from}</p>
+          <p>{lab.ticket.ask}</p>
+          <p class="muted">{lab.ticket.why}</p>
+          <h3>Done when</h3>
+          <ul>{lab.ticket.accept.map((a) => <li>{a}</li>)}</ul>
+        </section>
+        <section id="parts" aria-labelledby="h-parts">
+          <h2 id="h-parts">What you will use</h2>
+          <Map map={picture.map} />
+          <dl class="pieces">{picture.pieces.map((p) => <div><Icon name={p.icon} /><dt>{p.name}</dt><dd>{p.use}</dd><dd class="muted">Think of it as: {p.like.replace(/^./, (c) => c.toLowerCase())}</dd></div>)}</dl>
+        </section>
+        <section id="before" aria-labelledby="h-before">
+          <h2 id="h-before">Before you start</h2>
+          {!tested && <p class="warn">Nobody has run this lab from start to finish in a real account yet. The commands were checked against Microsoft’s documentation and Azure CLI 2.94.1. If a step fails, note it and stop.</p>}
+          <ul>{lab.before.map((b) => <li>{b}</li>)}</ul>
+          <p>{lab.cost.detail} Prices checked on {date}. Yours can differ by region and currency.</p>
+          <p>Azure’s $200 credit ends 30 days after you sign up, used or not. Open the account only when you have time for the labs.</p>
+          <p>Never paste a password, key or token into this site. It has no field that needs one.</p>
+        </section>
+        <section id="build" aria-labelledby="h-build">
+          <h2 id="h-build">Build it three ways</h2>
+          <p>Take them in order. The portal shows what exists, the CLI makes it repeatable, and Terraform makes it reviewable. Clean up between passes.</p>
+          <div class="tabs needs-js" role="tablist" aria-label="Ways to build">
+            {['Portal', 'CLI', 'Terraform'].map((t, n) => <button type="button" role="tab" id={`tab-${n}`} aria-controls={`pass-${n}`} aria-selected={n === 0 ? 'true' : 'false'} data-tab={t.toLowerCase()}>{t}</button>)}
+          </div>
+          <div role="tabpanel" id="pass-0" aria-labelledby="tab-0" class="pass">
+            {lab.console.map((s) => <div class="step"><h3>{s.title}</h3><ol>{s.steps.map((x) => <li>{x}</li>)}</ol></div>)}
+            <label class="check"><input type="checkbox" data-step="console" />I finished the portal pass</label>
+          </div>
+          <div role="tabpanel" id="pass-1" aria-labelledby="tab-1" class="pass">
+            {lab.cli.map((s) => <div class="step"><h3>{s.title}</h3><p>{s.why}</p><Code code={s.code} label={s.title} /></div>)}
+            <label class="check"><input type="checkbox" data-step="cli" />I finished the CLI pass</label>
+          </div>
+          <div role="tabpanel" id="pass-2" aria-labelledby="tab-2" class="pass">
+            <p>{lab.terraform.intro}</p>
+            <div class="row">{lab.terraform.files.map((f) => <a class="btn" href={`/labs/${lab.id}/${f}`} download>Download {f}</a>)}</div>
+            {lab.terraform.steps.map((s) => <div class="step"><h3>{s.title}</h3><p>{s.why}</p><Code code={s.code} label={s.title} /></div>)}
+            <label class="check"><input type="checkbox" data-step="terraform" />I finished the Terraform pass</label>
+          </div>
+        </section>
+        <section id="help" aria-labelledby="h-help">
+          <h2 id="h-help">Hints and solution</h2>
+          <Hints hints={lab.hints} />
+          <div class="panel"><details><summary>Full solution</summary><div><ul>{lab.solution.map((s) => <li>{s}</li>)}</ul></div></details></div>
+        </section>
+        <section id="verify" aria-labelledby="h-verify">
+          <h2 id="h-verify">Check it</h2>
+          <p>This script runs on your computer with your own Azure sign-in. It only reads, hides names and IDs, and sends nothing to this site. Read it before you run it.</p>
+          <div class="row"><a class="btn" href="/labs/check.py" download>Download check.py</a></div>
+          <Code code={lab.verify} label="Run the check" />
+          <label class="check"><input type="checkbox" data-step="verify" />Every check passed</label>
+        </section>
+        <section id="fault" aria-labelledby="h-fault">
+          <h2 id="h-fault">Break and fix</h2>
+          <p>Plant the fault in the version you built with the CLI, in the same shell. Take a break, then treat it as a new ticket.</p>
+          <div class="panel"><details><summary>Plant the fault</summary><div><Code code={lab.fault.plant} label="Plant the fault" /></div></details></div>
+          <h3>The ticket</h3>
+          <p>{lab.fault.ticket}</p>
+          <Hints hints={lab.fault.hints} />
+          <div class="panel"><details><summary>Cause and fix</summary><div><p>{lab.fault.fix}</p>{lab.fault.fixCode && <Code code={lab.fault.fixCode} label="Fix" />}</div></details></div>
+          <label class="check"><input type="checkbox" data-step="fault" />I found the cause and fixed it</label>
+        </section>
+        <section id="teardown" aria-labelledby="h-teardown">
+          <h2 id="h-teardown">Clean up</h2>
+          <p class="warn">Do this today. Anything you leave running can keep costing money, and no alert will stop it.</p>
+          {lab.teardown.map((s) => <div class="step"><h3>{s.title}</h3><p>{s.why}</p><Code code={s.code} label={s.title} /></div>)}
+          <label class="check"><input type="checkbox" data-step="teardown" />The clean-up check passed</label>
+        </section>
+        <section id="evidence" aria-labelledby="h-evidence">
+          <h2 id="h-evidence">Add it to your portfolio</h2>
+          <ul>{lab.evidence.map((e) => <li>{e}</li>)}</ul>
+          <label class="check"><input type="checkbox" data-step="evidence" />It is on GitHub, with no secrets or IDs</label>
+          <p role="status" data-lab-left class="muted"></p>
+        </section>
+        <section id="interview" aria-labelledby="h-interview">
+          <h2 id="h-interview">Interview questions</h2>
+          <p>Answer out loud before you open one.</p>
+          <Questions items={lab.interview} />
+        </section>
+        <section id="sources" aria-labelledby="h-sources">
+          <h2 id="h-sources">Sources</h2>
+          <ul>{lab.sources.map((s) => <li><a href={s.url}>{s.title}</a></li>)}</ul>
+          <p class="muted small">Exam area: {lab.exam}</p>
+          <div class="row"><a class="btn" href={next ? `/azure/${next.id}` : `/levels/${tier}`}>{next ? 'Next lab' : `Back to ${tierName(tier)}`}</a></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</Base>

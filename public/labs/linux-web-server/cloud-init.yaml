@@ -1,0 +1,14 @@
+#cloud-config
+package_update: true
+packages:
+  - nginx
+write_files:
+  - path: /var/www/html/index.html
+    content: |
+      <!doctype html>
+      <html lang="en">
+        <head><meta charset="utf-8"><title>Status</title></head>
+        <body><h1>All systems are running</h1></body>
+      </html>
+runcmd:
+  - systemctl enable --now nginx

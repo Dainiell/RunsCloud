@@ -1,0 +1,50 @@
+---
+import Base from '../../layouts/Base.astro';
+import Missions from '../../components/Missions.astro';
+import Roadmap from '../../components/Roadmap.astro';
+import { labs } from '../../data/labs';
+import { level } from '../../data/path';
+import { azure } from '../../data/roadmap';
+import { tiers } from '../../data/tiers';
+import { topics } from '../../data/topics';
+
+export const getStaticPaths = () => tiers.map((t) => ({ params: { tier: t.id } }));
+const n = tiers.findIndex((t) => t.id === Astro.params.tier);
+const tier = tiers[n]!;
+const next = tiers[n + 1];
+const ideas = topics.filter((t) => t.stage.tier === tier.id);
+const { linux, cloud, planned, items } = level(tier.id);
+---
+<Base title={`${tier.name} level`} description={tier.short}>
+  <div class="container" data-line={tier.id}>
+    <nav class="tabs levels" aria-label="Levels">{tiers.map((t) => <a href={`/levels/${t.id}`} data-line={t.id} aria-current={t === tier ? 'page' : undefined}>{t.name}</a>)}</nav>
+    <header class="head head--line">
+      <h1>{tier.name} practice</h1>
+      <p>{tier.who}</p>
+      <div class="row links">
+        <a class="btn btn--main" href={items[0]!.href} data-next={JSON.stringify(items)}>Start {tier.name}</a>
+        <span class="muted"><span data-count={items.map((i) => i.id).join(' ')}>0 of {items.length}</span> done</span>
+      </div>
+    </header>
+    <section class="section" aria-labelledby="ideas">
+      <h2 id="ideas">Learn the ideas</h2>
+      <p>{ideas.length} short topics, <span data-count={ideas.map((t) => `topic/${t.id}`).join(' ')}>0 of {ideas.length}</span> learned.</p>
+      <div class="row"><a class="btn" href={`/roadmap#${tier.id}`}>Open {tier.name} on the roadmap</a></div>
+    </section>
+    <section class="section" aria-labelledby="linux">
+      <h2 id="linux">Practise Linux</h2>
+      <p>{linux.length} missions on a practice server in your browser. They cost nothing.</p>
+      <Missions tier={tier.id} />
+    </section>
+    <section class="section" aria-labelledby="azure">
+      <h2 id="azure">Build in Azure</h2>
+      <p>{cloud.length ? `${cloud.length} labs to build in your own account. ${planned} more are planned.` : `None of the ${planned} Azure labs at this level is ready yet. You can do the Linux missions now.`}</p>
+      <Roadmap provider={azure} tier={tier.id} ready={labs} />
+    </section>
+    <section class="section" aria-labelledby="move-on">
+      <h2 id="move-on">{next ? 'Move on when you can' : 'You are done when you can'}</h2>
+      <ul>{tier.ready.map((r) => <li>{r}</li>)}</ul>
+      {next && <div class="row"><a class="btn" href={`/levels/${next.id}`}>Go to {next.name}</a></div>}
+    </section>
+  </div>
+</Base>

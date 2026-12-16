@@ -1,0 +1,23 @@
+---
+import Base from '../../layouts/Base.astro';
+import Missions from '../../components/Missions.astro';
+import { tiers } from '../../data/tiers';
+const about = { beginner: 'Read a server, find answers in logs, and bring services back.', intermediate: 'The faults that fill an on-call week.', advanced: 'Make the server do the work, then handle several faults at once.' };
+---
+<Base title="Linux missions" description="Linux missions from beginner to advanced, with automatic checks: logs, permissions, services, disks, networking, systemd and Bash.">
+  <div class="container">
+    <header class="head">
+      <h1>Linux missions</h1>
+      <p>Most cloud servers run Linux, so start here. Each mission is a ticket and a broken server. The site checks the server itself, so any correct fix counts.</p>
+      <p>The server is a simulation. It behaves like Ubuntu for the commands each mission needs, and says so when it does not support something. For the real thing on Windows, run <code>wsl --install</code> in PowerShell as administrator.</p>
+    </header>
+    <p>New to a command? The <a href="/commands">command guide</a> explains each one with a picture, a situation from work and a replay.</p>
+    {tiers.map((t) => (
+      <section class="section" data-line={t.id} aria-labelledby={t.id}>
+        <h2 class="plate" id={t.id}>{t.name}</h2>
+        <p>{about[t.id]}</p>
+        <Missions tier={t.id} />
+      </section>
+    ))}
+  </div>
+</Base>

@@ -1,0 +1,19 @@
+---
+/** The parts of a situation, left to right. Red is where it breaks. */
+import Icon from './Icon.astro';
+import type { Map } from '../data/pictures';
+interface Props { map: Map }
+const { map } = Astro.props;
+---
+<figure class="map">
+  <ol class="plain">
+    {map.nodes.map((n) => (
+      <li class={n.state}>
+        <Icon name={n.icon} />
+        <b>{n.name}</b>
+        <span>{n.note}{n.state === 'bad' && <span class="visually-hidden"> (the problem)</span>}</span>
+      </li>
+    ))}
+  </ol>
+  <figcaption>{map.caption}</figcaption>
+</figure>

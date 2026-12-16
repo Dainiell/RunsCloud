@@ -1,0 +1,67 @@
+---
+import Base from '../layouts/Base.astro';
+import { labs } from '../data/labs';
+import { awsTrack, azure, skills } from '../data/roadmap';
+import { missions } from '../sim/missions';
+const work = [...missions.map((m) => ({ id: `linux/${m.id}`, skills: m.skills })), ...labs.map((l) => ({ id: `azure/${l.id}`, skills: l.skills }))];
+const later = [azure, awsTrack].flatMap((p) => p.groups.flatMap((l) => l.labs));
+const rows = skills.map((s) => ({ ...s, ids: work.filter((w) => w.skills.includes(s.id)).map((w) => w.id), later: later.filter((l) => l.skills.includes(s.id)).length }));
+---
+<Base title="Skills" description="Which cloud engineering skills job adverts ask for, and where you practise each one.">
+  <div class="container">
+    <header class="head">
+      <h1>What employers ask for, and where you stand</h1>
+      <p>The bars show how many of 274 cloud job adverts asked for each skill. The sample is from 16 December 2026 and mostly covers remote roles, so read it as a guide and not as the whole market.</p>
+    </header>
+    <div class="panel scroll" tabindex="0" role="region" aria-label="Skills table">
+      <table class="table">
+        <thead><tr><th scope="col">Skill</th><th scope="col">Asked for in</th><th scope="col">Finished</th><th scope="col">Planned labs</th></tr></thead>
+        <tbody>
+          {rows.map((s) => (
+            <tr>
+              <td>{s.name}</td>
+              <td>{s.demand === null ? <span class="muted">Not counted</span> : <span class="demand">{s.demand}%<i style={`--share: ${s.demand}%`}></i></span>}</td>
+              <td class="num">{s.ids.length ? <span data-count={s.ids.join(' ')}>0 of {s.ids.length}</span> : <span class="muted">None ready</span>}</td>
+              <td class="num">{s.later}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <section class="section" aria-labelledby="yours">
+      <h2 id="yours">Your progress</h2>
+      <p>It is stored in this browser only. Clearing site data deletes it, so download a copy now and then.</p>
+      <div class="row needs-js">
+        <button class="btn" type="button" data-export>Download progress</button>
+        <button class="btn" type="button" data-import>Load a copy</button>
+        <input type="file" accept="application/json" data-file hidden aria-label="Progress file" />
+      </div>
+      <p role="status" data-progress-note></p>
+    </section>
+  </div>
+</Base>
+<script>
+  import { load, merge, paint, parse, save } from '../scripts/progress';
+  const note = document.querySelector('[data-progress-note]')!;
+  const file = document.querySelector<HTMLInputElement>('[data-file]')!;
+  document.querySelector('[data-export]')!.addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(load(), null, 2)], { type: 'application/json' }));
+    a.download = 'runbook-progress.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  document.querySelector('[data-import]')!.addEventListener('click', () => file.click());
+  file.addEventListener('change', async () => {
+    const picked = file.files?.[0];
+    if (!picked) return;
+    const added = picked.size < 200_000 ? parse(await picked.text()) : null;
+    file.value = '';
+    if (!added) {
+      note.textContent = 'That file is not a progress copy from this site. Nothing was changed.';
+      return;
+    }
+    note.textContent = save(merge(load(), added)) ? 'Loaded. Your newer work was kept.' : 'Your browser blocked storage, so the copy could not be saved.';
+    paint();
+  });
+</script>

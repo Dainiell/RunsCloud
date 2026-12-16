@@ -1,0 +1,22 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import { guide } from '../../data/guide';
+const groups = [...new Set(guide.map((g) => g.group))];
+---
+<Base title="Command guide" description="What each Linux and Git command is for, with a picture, a situation from work and a replay.">
+  <div class="container">
+    <header class="head">
+      <h1>Command guide</h1>
+      <p>{guide.length} short lessons, each with a picture, a situation from work and a short replay. You do not have to learn them by heart. Open one when a mission needs it.</p>
+    </header>
+    {groups.map((name) => (
+      <section class="section" aria-labelledby={name.replace(/ /g, '-')}>
+        <h2 id={name.replace(/ /g, '-')}>{name}</h2>
+        <ul class="plain cards">
+          {guide.filter((g) => g.group === name).map((g) => <li><a href={`/commands/${g.id}`}><Icon name={g.to.icon} /><b>{g.name}</b><span>{g.what.split('. ')[0]!.replace(/\.$/, '')}.</span></a></li>)}
+        </ul>
+      </section>
+    ))}
+  </div>
+</Base>

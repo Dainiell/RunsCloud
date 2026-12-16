@@ -1,0 +1,53 @@
+/* Soft and light first. Nothing is pure black or pure white, so long reading stays comfortable. */
+:root {
+  color-scheme: light;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.125rem; --text-xl: 1.3rem; --text-2xl: 1.6rem; --text-3xl: 2.5rem;
+  --text-display: clamp(1.75rem, 1.4rem + 1.5vw, 2.4rem); --text-section: 1.375rem; --text-title: 1.0625rem; --text-lead: 1.0625rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --container: 1160px; --gutter: 40px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+
+  /* page, tile, and the quiet fill inside a tile */
+  --color-paper: oklch(96.8% 0.006 75); --color-paper-2: oklch(99.4% 0.003 75); --color-paper-3: oklch(94.8% 0.007 75);
+  --color-ink: oklch(26% 0.008 60); --color-ink-2: oklch(38% 0.01 60); --color-muted: oklch(48% 0.012 65);
+  --color-rule: oklch(91.5% 0.008 75); --color-rule-2: oklch(61% 0.012 75);
+  --color-action: oklch(50% 0.115 152); --color-action-ink: oklch(99% 0.01 152); --color-focus: oklch(50% 0.115 152);
+  --color-ok: oklch(46% 0.11 152); --color-ok-soft: oklch(92.5% 0.05 155);
+  --color-bad: oklch(50% 0.16 28); --color-bad-soft: oklch(94% 0.03 30);
+  --color-warm: oklch(69% 0.155 45); --color-warm-soft: oklch(92% 0.045 55);
+  --color-cool: oklch(45% 0.03 65); --color-cool-soft: oklch(92% 0.009 75);
+  --color-error: var(--color-bad); --color-success: var(--color-ok);
+
+  /* One quiet tint per level. --line draws, -soft fills, -text is for words. */
+  --line-beginner: oklch(67% 0.115 245); --line-beginner-soft: oklch(93.5% 0.028 245); --line-beginner-text: oklch(46% 0.11 250);
+  --line-intermediate: oklch(75% 0.135 72); --line-intermediate-soft: oklch(94% 0.042 82); --line-intermediate-text: oklch(47% 0.095 65);
+  --line-advanced: oklch(67% 0.125 298); --line-advanced-soft: oklch(94% 0.026 300); --line-advanced-text: oklch(48% 0.14 298);
+
+  --font-body: "Archivo Variable", "Archivo", ui-sans-serif, system-ui, sans-serif; --font-display: var(--font-body);
+  --font-outlier: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+  --radius-card: 20px; --radius-in: 14px; --radius-pill: 12px; --rule-hair: 1px;
+  --shadow-card: none;
+  --tracking-display: -0.02em; --display-weight: 650;
+}
+/* Evening. Soft charcoal and dimmed text, not black and white. */
+:root[data-mode="dark"] {
+  color-scheme: dark;
+  --color-paper: oklch(23% 0.006 70); --color-paper-2: oklch(27% 0.007 70); --color-paper-3: oklch(31.5% 0.008 70);
+  --color-ink: oklch(91% 0.008 80); --color-ink-2: oklch(83% 0.01 80); --color-muted: oklch(74% 0.012 75);
+  --color-rule: oklch(34% 0.008 70); --color-rule-2: oklch(58% 0.01 70);
+  --color-action: oklch(74% 0.11 152); --color-action-ink: oklch(22% 0.03 152); --color-focus: oklch(78% 0.11 152);
+  --color-ok: oklch(79% 0.11 152); --color-ok-soft: oklch(34% 0.045 155);
+  --color-bad: oklch(77% 0.11 28); --color-bad-soft: oklch(33% 0.045 28);
+  --color-warm: oklch(72% 0.125 48); --color-warm-soft: oklch(36% 0.045 50);
+  --color-cool: oklch(80% 0.02 75); --color-cool-soft: oklch(38% 0.01 70);
+  --line-beginner: oklch(70% 0.09 245); --line-beginner-soft: oklch(33% 0.035 245); --line-beginner-text: oklch(83% 0.07 240);
+  --line-intermediate: oklch(75% 0.105 75); --line-intermediate-soft: oklch(34.5% 0.035 75); --line-intermediate-text: oklch(85% 0.08 80);
+  --line-advanced: oklch(70% 0.1 298); --line-advanced-soft: oklch(33.5% 0.04 298); --line-advanced-text: oklch(84% 0.07 300);
+}
+/* The level sets the tint. Pages outside a level use the first one. A window takes the level of its lesson. */
+:root, [data-line="beginner"], .sheet:has([data-line="beginner"]) { --line: var(--line-beginner); --line-soft: var(--line-beginner-soft); --color-accent: var(--line-beginner-text); }
+[data-line="intermediate"], .sheet:has([data-line="intermediate"]) { --line: var(--line-intermediate); --line-soft: var(--line-intermediate-soft); --color-accent: var(--line-intermediate-text); }
+[data-line="advanced"], .sheet:has([data-line="advanced"]) { --line: var(--line-advanced); --line-soft: var(--line-advanced-soft); --color-accent: var(--line-advanced-text); }
+:root { --color-accent-ink: var(--color-paper-2); }

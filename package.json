@@ -1,0 +1,32 @@
+{
+  "name": "cloud-lab",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro check && astro build && pagefind --site dist",
+    "preview": "astro preview",
+    "test": "vitest run",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource/atkinson-hyperlegible-mono": "^5.3.1",
+    "astro": "^7.5.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
+    "@cdktf/hcl2json": "^0.21.0",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "pagefind": "^1.6.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

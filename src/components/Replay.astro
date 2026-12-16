@@ -1,0 +1,23 @@
+---
+/** A short replay of real output. Without JavaScript, every step is visible as text. */
+import { play } from '../data/demo';
+import type { Entry } from '../data/guide';
+interface Props { entry: Entry }
+const steps = play(Astro.props.entry);
+---
+<div class="replay" data-replay>
+  <div class="replay__bar">
+    <button class="btn btn--small needs-js" type="button" data-play>Play</button>
+    <button class="btn btn--small needs-js" type="button" data-next-step>Next step</button>
+    <span class="muted small" data-at>{steps.length} steps on a practice server</span>
+  </div>
+  <ol class="plain" tabindex="0" aria-label="Example commands and output">
+    {steps.map((s) => (
+      <li>
+        <p>{s.caption}</p>
+        <pre class="in"><span>{s.prompt} </span><span data-line>{s.line}</span></pre>
+        {(s.out || s.err) && <pre data-out class={s.failed ? 'err' : undefined}>{[s.out, s.err].filter(Boolean).join('\n')}</pre>}
+      </li>
+    ))}
+  </ol>
+</div>

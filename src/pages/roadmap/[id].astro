@@ -1,0 +1,15 @@
+---
+import Base from '../../layouts/Base.astro';
+import Lesson from '../../components/Lesson.astro';
+import { topics } from '../../data/topics';
+export const getStaticPaths = () => topics.map((t) => ({ params: { id: t.id } }));
+const t = topics.find((x) => x.id === Astro.params.id)!;
+---
+<Base title={`${t.name}, explained simply`} description={t.what}>
+  <div class="container narrow" data-line={t.stage.tier}>
+    <p><a href={`/roadmap#${t.stage.id}`}>Back to the roadmap</a></p>
+    <header class="head"><h1>{t.name}</h1></header>
+    <h2 class="visually-hidden">Lesson</h2>
+    <Lesson id={t.id} />
+  </div>
+</Base>

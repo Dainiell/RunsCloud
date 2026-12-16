@@ -1,0 +1,35 @@
+---
+/** One stage of the roadmap: a stop on the line, with its topics on both sides. */
+import type { Stage } from '../data/topics';
+interface Props { stage: Stage; n: number }
+const { stage, n } = Astro.props;
+// Every topic is 44px high with an 8px gap, so the lines can be calculated here.
+const half = Math.ceil(stage.topics.length / 2);
+const sides = [stage.topics.slice(0, half), stage.topics.slice(half)];
+const height = (c: number) => c * 52 - 8;
+const path = (i: number, c: number, right: boolean) => {
+  const y = i * 52 + 22;
+  const mid = height(c) / 2;
+  return right ? `M0 ${mid}C40 ${mid} 32 ${y} 72 ${y}` : `M72 ${mid}C32 ${mid} 40 ${y} 0 ${y}`;
+};
+---
+<section class="stage" aria-labelledby={stage.id}>
+  <div class="stop"><h3 id={stage.id}><span class="num">{n}</span> {stage.title}</h3><p>{stage.goal}</p></div>
+  {sides.map((list, s) => list.length > 0 && (
+    <Fragment>
+      <svg class:list={['wires', s ? 'wires--right' : 'wires--left']} width="40" height={height(list.length)} preserveAspectRatio="none" viewBox={`0 0 72 ${height(list.length)}`} fill="none" aria-hidden="true">{list.map((_, i) => <path d={path(i, list.length, !!s)} />)}</svg>
+      <ul class:list={['plain topics', s ? 'topics--right' : 'topics--left']}>
+        {list.map((t) => (
+          <li>
+            <a class:list={['topic', t.need === 'extra' && 'topic--extra']} href={`/roadmap/${t.id}`} data-open-lesson data-done-of={`topic/${t.id}`}>
+              <svg class="tick" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="8" /><path d="M6 10.500l2.800 2.800L14 7.500" /></svg>
+              <span>{t.name}</span>
+              {t.need === 'extra' ? <small>Later</small> : t.practice.some((p) => p.includes('/')) && <small>Practice</small>}
+              <span class="visually-hidden" data-done-text></span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </Fragment>
+  ))}
+</section>

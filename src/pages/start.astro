@@ -1,0 +1,58 @@
+---
+import Base from '../layouts/Base.astro';
+const unsure = 'I do not know yet';
+const quiz = [
+  { q: 'A service is down. Which command shows its state and last log lines?', a: ['ls -l', 'systemctl status', 'chmod 640', unsure], right: 1 },
+  { q: 'A file has mode 640. What can accounts outside its owner and group do with it?', a: ['Read it', 'Read and change it', 'Nothing', unsure], right: 2 },
+  { q: 'A website times out from outside, but works on the server itself. What do you check next?', a: ['The firewall rules', 'The page’s HTML', 'The disk size', unsure], right: 0 },
+  { q: 'What does a script tell a pipeline with exit code 1?', a: ['It succeeded', 'It failed', 'It ran once', unsure], right: 1 },
+];
+---
+<Base title="Find your level" description="Pick Azure or AWS and answer four questions to find your first mission.">
+  <div class="container">
+    <header class="head"><h1>Find your level</h1><p>Four short questions. A lucky guess only sends you to work that is too hard.</p></header>
+    <form class="quiz" data-quiz>
+      <fieldset>
+        <legend>Which cloud do you want to work with?</legend>
+        <label class="check"><input type="radio" name="path" value="azure" checked />Azure</label>
+        <label class="check"><input type="radio" name="path" value="aws" />AWS. Its labs are not ready yet, so you start with Linux.</label>
+      </fieldset>
+      {quiz.map((x, n) => (
+        <fieldset data-right={x.right}>
+          <legend>{x.q}</legend>
+          {x.a.map((a, i) => <label class="check"><input type="radio" name={`q${n}`} value={i} required />{a}</label>)}
+        </fieldset>
+      ))}
+      <div class="stack">
+        <button class="btn btn--main needs-js" type="submit">Show my start</button>
+        <noscript><p>This check needs JavaScript. Without it, begin with the <a href="/linux">Linux missions</a>.</p></noscript>
+        <div data-result role="status"></div>
+      </div>
+    </form>
+  </div>
+</Base>
+<script>
+  import { load, save } from '../scripts/progress';
+  const form = document.querySelector<HTMLFormElement>('[data-quiz]')!;
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const answers = new FormData(form);
+    const score = [...form.querySelectorAll<HTMLElement>('[data-right]')].filter((s, i) => answers.get(`q${i}`) === s.dataset['right']).length;
+    const path = answers.get('path') === 'aws' ? 'aws' : 'azure';
+    save({ ...load(), path });
+    const [text, name, href] =
+      score <= 1 ? ['Your level is Beginner. Start with the first mission, which teaches the commands as you go.', 'Open the first mission', '/linux/first-login']
+      : score < 4 ? [`Your level is Beginner, and you already know ${score} of 4 answers. Start with the failed service.`, 'Open the failed service', '/linux/broken-service']
+      : ['Your level is Intermediate. If the first mission feels hard, go back to Beginner.', 'Open the full disk mission', '/linux/disk-full'];
+    const p = document.createElement('p');
+    p.textContent = text!;
+    const a = document.createElement('a');
+    a.className = 'btn';
+    a.href = href!;
+    a.textContent = name!;
+    const box = form.querySelector('[data-result]')!;
+    box.className = 'stack';
+    box.replaceChildren(p, a);
+    a.focus();
+  });
+</script>

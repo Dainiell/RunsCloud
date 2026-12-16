@@ -1,0 +1,19 @@
+---
+import { skills } from '../data/roadmap';
+import type { TierId } from '../data/tiers';
+import { missions } from '../sim/missions';
+interface Props { tier: TierId }
+const { tier } = Astro.props;
+const skill = (id: string) => skills.find((s) => s.id === id)!.name;
+---
+<div class="panel">
+  {missions.map((m, i) => m.tier === tier && (
+    <a class="work" href={`/linux/${m.id}`}>
+      <span class="num">{i + 1}</span>
+      <b>{m.title}</b>
+      <span class="skills">{m.skills.filter((s) => s !== 'linux').map(skill).slice(0, 2).join(', ')}</span>
+      <span class="time">{m.minutes} min</span>
+      <span class="state state--ready" data-state-of={`linux/${m.id}`}>Open</span>
+    </a>
+  ))}
+</div>

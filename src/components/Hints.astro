@@ -1,0 +1,8 @@
+---
+interface Props { hints: string[] }
+const { hints } = Astro.props;
+---
+<div class="stack" data-hints>
+  <ol>{hints.map((h) => <li data-hint>{h}</li>)}</ol>
+  <button class="btn needs-js" type="button" data-more>Show the first hint</button>
+</div>

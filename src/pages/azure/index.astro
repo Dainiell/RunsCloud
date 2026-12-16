@@ -1,0 +1,19 @@
+---
+import Base from '../../layouts/Base.astro';
+import Roadmap from '../../components/Roadmap.astro';
+import { labs } from '../../data/labs';
+import { azure } from '../../data/roadmap';
+import { tiers } from '../../data/tiers';
+const next = labs.map((l) => ({ id: `azure/${l.id}`, href: `/azure/${l.id}` }));
+---
+<Base title="Azure route" description="The Azure route from a safe account to a full production capstone, using the portal, Azure CLI and Terraform.">
+  <div class="container">
+    <header class="head">
+      <h1>Azure, from beginner to advanced</h1>
+      <p>You build in your own Azure account. Each lab uses the portal first, then the Azure CLI, then Terraform. After that, you plant a fault, repair it and delete everything.</p>
+      <p>The free $200 credit lasts 30 days, so finish the beginner Linux missions before you open an account.</p>
+      <div class="row"><a class="btn btn--main" href={next[0]!.href} data-next={JSON.stringify(next)}>Start Azure</a></div>
+    </header>
+    {tiers.map((t) => <section class="level" data-line={t.id} aria-labelledby={t.id}><div class="level__name"><h2 class="plate" id={t.id}>{t.name}</h2><p>{t.who}</p></div><Roadmap provider={azure} tier={t.id} ready={labs} /></section>)}
+  </div>
+</Base>

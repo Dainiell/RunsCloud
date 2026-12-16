@@ -1,0 +1,26 @@
+---
+import Base from '../../layouts/Base.astro';
+import Explain from '../../components/Explain.astro';
+import { explain, guide } from '../../data/guide';
+import { tierName } from '../../data/tiers';
+import { missions } from '../../sim/missions';
+export const getStaticPaths = () => guide.map((g) => ({ params: { id: g.id } }));
+const i = guide.findIndex((g) => g.id === Astro.params.id);
+const g = guide[i]!;
+const next = guide[i + 1];
+const used = missions.filter((m) => m.learn.some(([c]) => explain(c)?.id === g.id));
+---
+<Base title={`${g.name}: what it does`} description={g.what}>
+  <div class="container narrow">
+    <p><a href="/commands">Command guide</a></p>
+    <header class="head"><h1>{g.name}</h1></header>
+    <Explain entry={g} />
+    <section class="section" aria-labelledby="practise">
+      <h2 id="practise">Practise it</h2>
+      <div class="panel">
+        {used.map((m) => <a class="work work--short" href={`/linux/${m.id}`}><b>{m.title}</b><span class="state state--ready">{tierName(m.tier)}</span></a>)}
+      </div>
+      <div class="row links">{next && <a class="btn" href={`/commands/${next.id}`}>Next: {next.name}</a>}<a href={g.source}>Official manual</a></div>
+    </section>
+  </div>
+</Base>

@@ -1,0 +1,42 @@
+---
+/** One topic. The same markup is the topic page and the window on the roadmap. */
+import Map from './Map.astro';
+import { labs } from '../data/labs';
+import { stages, topics } from '../data/topics';
+import { tierName } from '../data/tiers';
+import { missions } from '../sim/missions';
+interface Props { id: string }
+const i = topics.findIndex((t) => t.id === Astro.props.id);
+const t = topics[i]!;
+const next = topics[i + 1];
+const ready = t.practice.filter((p) => p.includes('/')).map((p) => {
+  const id = p.split('/')[1];
+  const m = missions.find((x) => x.id === id);
+  return { href: `/${p}`, title: (m ?? labs.find((x) => x.id === id))!.title, kind: m ? 'Linux mission' : 'Azure lab' };
+});
+const planned = t.practice.filter((p) => !p.includes('/'));
+---
+<div class="explain" data-line={t.stage.tier} data-lesson={t.id} data-name={t.name}>
+  <p class="muted small">{tierName(t.stage.tier)}, step {stages.indexOf(stages.find((s) => s.id === t.stage.id)!) + 1}: {t.stage.title}{t.need === 'extra' && '. Good to know, so a first look is enough.'}</p>
+  <p class="explain__what">{t.what}</p>
+  <Map map={t.map} />
+  <div><h3>At work</h3><p>{t.work}</p></div>
+  <div>
+    <h3>Official guides</h3>
+    <dl class="names"><div><dt>Azure</dt><dd><a href={t.azure.url}>{t.azure.name}</a></dd></div><div><dt>AWS</dt><dd><a href={t.aws.url}>{t.aws.name}</a></dd></div></dl>
+  </div>
+  {t.practice.length > 0 && (
+    <div>
+      <h3>Practise it</h3>
+      <ul class="plain practise">
+        {ready.map((r) => <li><a href={r.href}>{r.title}</a> <span class="muted small">{r.kind}</span></li>)}
+        {planned.map((p) => <li><span class="muted">{p}</span> <span class="muted small">Azure lab, planned</span></li>)}
+      </ul>
+    </div>
+  )}
+  <div><h3>Test yourself</h3><p>{t.ask}</p><details class="answer"><summary>Show the answer</summary><p>{t.answer}</p></details></div>
+  <div class="row links">
+    <button class="btn btn--main needs-js" type="button" data-learned={`topic/${t.id}`} aria-pressed="false">I can explain this</button>
+    {next && <a class="btn" href={`/roadmap/${next.id}`} data-open-lesson>Next: {next.name}</a>}
+  </div>
+</div>
