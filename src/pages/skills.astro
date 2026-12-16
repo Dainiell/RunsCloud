@@ -47,7 +47,7 @@ const rows = skills.map((s) => ({ ...s, ids: work.filter((w) => w.skills.include
   document.querySelector('[data-export]')!.addEventListener('click', () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(load(), null, 2)], { type: 'application/json' }));
-    a.download = 'runbook-progress.json';
+    a.download = 'runscloud-progress.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });

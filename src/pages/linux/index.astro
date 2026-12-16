@@ -2,16 +2,24 @@
 import Base from '../../layouts/Base.astro';
 import Missions from '../../components/Missions.astro';
 import { tiers } from '../../data/tiers';
+import { missions } from '../../sim/missions';
+const parts = [['Overview', 'What happened, what you must do, and what to know first.'], ['Learn', 'Three ideas with pictures, the words and the commands.'], ['Quiz', 'Three questions, so you know that you are ready.'], ['Practice', 'You do it on a practice server, with a guide or on your own.'], ['Recap', 'What you can do now, and questions from job interviews.']];
 const about = { beginner: 'Read a server, find answers in logs, and bring services back.', intermediate: 'The faults that fill an on-call week.', advanced: 'Make the server do the work, then handle several faults at once.' };
 ---
-<Base title="Linux missions" description="Linux missions from beginner to advanced, with automatic checks: logs, permissions, services, disks, networking, systemd and Bash.">
+<Base title="Linux course" description="Linux tasks from beginner to advanced, with automatic checks: logs, permissions, services, disks, networking, systemd and Bash.">
   <div class="container">
     <header class="head">
-      <h1>Linux missions</h1>
-      <p>Most cloud servers run Linux, so start here. Each mission is a ticket and a broken server. The site checks the server itself, so any correct fix counts.</p>
-      <p>The server is a simulation. It behaves like Ubuntu for the commands each mission needs, and says so when it does not support something. For the real thing on Windows, run <code>wsl --install</code> in PowerShell as administrator.</p>
+      <h1>Linux course</h1>
+      <p>Most cloud servers run Linux, so start here. If you have never typed a command, begin with task 1.</p>
+      <div class="row"><a class="btn btn--main" href={`/linux/${missions[0]!.id}`} data-next={JSON.stringify(missions.map((m) => ({ id: `linux/${m.id}`, href: `/linux/${m.id}` })))}>Start with task 1</a></div>
     </header>
+    <section aria-labelledby="how">
+      <h2 id="how">Every task has the same five parts</h2>
+      <ol class="plain five">{parts.map(([name, what], i) => <li class="tile"><span class="num">{i + 1}</span><b>{name}</b><span>{what}</span></li>)}</ol>
+    </section>
+    <div class="section"><p>The server is a simulation. It behaves like Ubuntu for the commands each task needs, and says so when it does not support something. For the real thing on Windows, run <code>wsl --install</code> in PowerShell as administrator.</p>
     <p>New to a command? The <a href="/commands">command guide</a> explains each one with a picture, a situation from work and a replay.</p>
+    </div>
     {tiers.map((t) => (
       <section class="section" data-line={t.id} aria-labelledby={t.id}>
         <h2 class="plate" id={t.id}>{t.name}</h2>

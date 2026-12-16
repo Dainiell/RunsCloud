@@ -1,4 +1,5 @@
 import { load, paint, save } from './progress';
+import { reveal } from './stage';
 
 const $ = <T extends Element>(s: string, r: ParentNode = document) => r.querySelector<T>(s);
 const all = <T extends Element>(s: string, r: ParentNode = document) => [...r.querySelectorAll<T>(s)];
@@ -13,7 +14,7 @@ theme.addEventListener('click', () => {
   const mode = html.dataset['mode'] === 'dark' ? 'light' : 'dark';
   html.dataset['mode'] = mode;
   try {
-    localStorage.setItem('runbook:mode:2', mode);
+    localStorage.setItem('runscloud:mode', mode);
   } catch {
     /* The choice lasts until the page closes. */
   }
@@ -84,24 +85,78 @@ if (lab) {
   const id = lab.dataset['lab']!;
   const boxes = all<HTMLInputElement>('input[data-step]', lab);
   const left = $('[data-lab-left]', lab)!;
+  const subs = all<HTMLDetailsElement>('[data-sub]', lab);
+  const doneSubs = new Set<string>();
+  const name = (s: HTMLElement) => s.dataset['sub']!;
+  const openOnly = (s: HTMLDetailsElement | undefined, among: HTMLDetailsElement[]) => among.forEach((x) => (x.open = x === s));
+  const part = (s: HTMLElement) => subs.filter((x) => x.parentElement === s.parentElement);
+  const resume = $<HTMLButtonElement>('[data-resume]', lab)!;
   const show = () => {
     const open = new Set(boxes.filter((b) => !b.checked).map((b) => b.dataset['step']!));
+    for (const s of subs) {
+      const yes = doneSubs.has(name(s));
+      s.classList.toggle('is-done', yes);
+      $('[data-word]', s)!.textContent = yes ? ', done' : '';
+      if (name(s).startsWith('setup-') && !yes) open.add('setup');
+    }
+    const ticked = boxes.filter((b) => b.checked).length;
+    const some = doneSubs.size + ticked > 0;
+    resume.textContent = some ? 'Continue where you stopped' : 'Start the first step';
     for (const a of all<HTMLElement>('[data-needs]', lab)) a.dataset['ok'] = String(a.dataset['needs']!.split(' ').every((s) => !open.has(s)));
-    left.textContent = open.size ? `${boxes.length - open.size} of ${boxes.length} parts done.` : 'Every part is done. This lab counts as finished.';
+    left.textContent = ticked < boxes.length ? `${ticked} of ${boxes.length} parts done.` : 'Every part is done. This lab counts as finished.';
   };
   const had = new Set(load().steps[id] ?? []);
   for (const b of boxes) {
     b.checked = had.has(b.dataset['step']!);
     b.addEventListener('change', () => {
       const p = load();
-      p.steps[id] = boxes.filter((x) => x.checked).map((x) => x.dataset['step']!);
-      if (p.steps[id].length === boxes.length) p.done[`azure/${id}`] ??= new Date().toISOString();
+      const ticked = boxes.filter((x) => x.checked).map((x) => x.dataset['step']!);
+      p.steps[id] = [...ticked, ...doneSubs];
+      if (ticked.length === boxes.length) p.done[`azure/${id}`] ??= new Date().toISOString();
       else delete p.done[`azure/${id}`];
       const kept = save(p);
       show();
       if (!kept) left.textContent = 'Your browser blocked storage, so this progress is lost when you close the page.';
     });
   }
+  for (const s of subs) {
+    if (had.has(name(s))) doneSubs.add(name(s));
+    $('[data-sub-done]', s)!.addEventListener('click', () => {
+      doneSubs.add(name(s));
+      const list = part(s);
+      const next = list.find((x) => !doneSubs.has(name(x)));
+      openOnly(next, list);
+      const box = boxes.find((b) => b.dataset['step'] === s.parentElement!.dataset['part']);
+      if (!next && box) box.checked = true;
+      // Any box saves everything, so one event is enough.
+      (box ?? boxes[0]!).dispatchEvent(new Event('change'));
+      const to = next ? $<HTMLElement>('summary', next)! : (box ?? $<HTMLElement>('summary', s)!);
+      to.focus({ preventScroll: true });
+      (next ?? to).scrollIntoView({ block: 'nearest' });
+    });
+  }
+  for (const list of all('.steps', lab)) {
+    const own = subs.filter((s) => s.parentElement === list);
+    openOnly(own.find((s) => !doneSubs.has(name(s))), own);
+  }
+  resume.addEventListener('click', () => {
+    const at = all<HTMLElement>('[data-sub], input[data-step]', lab).find((x) => {
+      if (x instanceof HTMLInputElement) return !x.checked;
+      const box = boxes.find((b) => b.dataset['step'] === x.parentElement!.dataset['part']);
+      return !doneSubs.has(name(x)) && !box?.checked;
+    });
+    if (!at) {
+      const end = document.getElementById('evidence')!;
+      reveal(end);
+      return end.scrollIntoView();
+    }
+    reveal(at);
+    const tab = at.closest('[role="tabpanel"]')?.getAttribute('aria-labelledby');
+    if (tab) document.getElementById(tab)!.click();
+    if (at instanceof HTMLDetailsElement) openOnly(at, part(at));
+    (at.closest('.lab-step') ?? at.closest('section')!).scrollIntoView({ block: 'start' });
+    (at instanceof HTMLDetailsElement ? $<HTMLElement>('summary', at)! : at).focus({ preventScroll: true });
+  });
   show();
 }
 

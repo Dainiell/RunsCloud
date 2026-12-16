@@ -1,0 +1,26 @@
+---
+/**
+ * The five parts of every task, in order. Each part is an element with data-stage and an id, inside the slot.
+ * Without JavaScript, all parts are on the page and the links jump to them.
+ */
+interface Props { id: string }
+const { id } = Astro.props;
+const parts = [['overview', 'Overview'], ['learn', 'Learn'], ['quiz', 'Quiz'], ['practice', 'Practice'], ['recap', 'Recap']];
+---
+<div data-stages={id}>
+  <nav class="stages" aria-label="Parts of this task">
+    <ol class="plain">{parts.map(([key, name], i) => <li><a class="stages__go" href={`#${key}`} data-stage-link={key} aria-current={i === 0 ? 'step' : undefined}><span class="num">{i + 1}</span><span>{name}</span><span class="visually-hidden" data-word></span></a></li>)}</ol>
+  </nav>
+  <slot />
+</div>
+<script is:inline>
+  // Before the first paint: open the part from the address, or the last one that was open in this tab.
+  (() => {
+    const root = document.querySelector('[data-stages]');
+    let want = location.hash.slice(1);
+    try { want ||= sessionStorage.getItem('runscloud:stage:' + root.dataset.stages) ?? ''; } catch {}
+    const on = (want && document.getElementById(want)?.closest('[data-stage]')) || root.querySelector('[data-stage]');
+    for (const s of root.querySelectorAll('[data-stage]')) s.classList.toggle('is-on', s === on);
+    for (const a of root.querySelectorAll('[data-stage-link]')) a.dataset.stageLink === on.id ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current');
+  })();
+</script>

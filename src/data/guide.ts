@@ -54,6 +54,9 @@ export const guide: Entry[] = [
   e(B, 'head-tail', 'head and tail', 'head shows the first lines of a file. tail shows the last ones.', 'A log has two million lines. The newest errors are at the end, so you look at the last 20 lines.',
     ['file', 'A very long log', 'line 1', '~line 2', '~...', 'line 2,000,000'], 'tail -2 access.log', ['file', 'The last lines', '~...', '!line 1,999,999', '!line 2,000,000'],
     [['head -2 /var/log/shop/access.log', 'The first lines show you the format.'], ['tail -2 /var/log/shop/access.log', 'The last lines show you what happened most recently.']], man('tail')),
+  e(B, 'wc', 'wc', 'wc counts the lines, words and letters of a file. With -l it counts only lines.', 'Somebody asks how many errors there were today. You count the lines in seconds, without reading one.',
+    ['file', 'A file', '10.0.0.9 GET /home', '10.0.0.7 GET /cart', '10.0.0.9 POST /pay'], 'wc -l', ['file', 'Its length', '+3 lines'],
+    [['wc -l /var/log/shop/access.log', 'One line for each request, so this is the number of requests.'], ['grep 500 /var/log/shop/access.log | wc -l', 'Count only the failed ones.']], man('wc')),
   e(B, 'grep', 'grep', 'grep keeps only the lines that contain a word or a pattern.', 'A customer says their payment failed. You search a huge log for that one order.',
     ['file', 'access.log', '~GET /home 200', '!POST /pay 500', '~GET /cart 200', '!POST /pay 500'], 'grep 500', ['file', 'Only the failures', '!POST /pay 500', '!POST /pay 500'],
     [['grep 500 /var/log/shop/access.log', 'Only lines with 500, the code for a server error.'], ['grep -c 500 /var/log/shop/access.log', '-c counts them.'], ['grep -n port /etc/shop/shop.conf', '-n adds the line number, so you can jump there in an editor.']], man('grep')),
@@ -104,6 +107,9 @@ export const guide: Entry[] = [
   e(D, 'chown', 'chown', 'chown changes the owner and the group of a file.', 'You restore a file with sudo and the service still fails, because the file now belongs to root. chown gives it back.',
     ['person', 'Belongs to root', '!root:root shop.conf', '-shop can read it'], 'chown root:shop', ['person', 'Shared with a group', '!root:shop shop.conf', '+shop can read it'],
     [['ls -l /etc/shop/secret.key', 'Owner root, group root.'], ['sudo chown root:shop /etc/shop/secret.key', 'Owner stays root. The group becomes shop.'], ['ls -l /etc/shop/secret.key', 'Now the mode for the group decides what shop may do.']], man('chown')),
+  e(D, 'whoami', 'whoami', 'whoami tells you which account you are using now.', 'You have several windows open. Before you change something, you check whether this one is you or the administrator.',
+    ['person', 'You', '!which account is this?'], 'whoami', ['person', 'The answer', '+ops'],
+    [['whoami', 'You work as ops.'], ['sudo whoami', 'With sudo, this one command runs as root.'], ['whoami', 'After it, you are ops again.']], man('whoami')),
   e(D, 'id-usermod', 'id, usermod and gpasswd', 'id shows an account and its groups. usermod changes the account. gpasswd -d takes it out of a group.', 'Someone leaves the company on Friday. You lock the account and remove its administrator group the same day.',
     ['person', 'mia', 'can sign in', '!group: sudo'], 'usermod -L, gpasswd -d', ['lock', 'mia', '-password login', '-group: sudo'],
     [['id mia', 'mia is in the sudo group, so mia can do everything.'], ['sudo gpasswd -d mia sudo', 'Take away the administrator rights.'], ['sudo usermod -L mia', 'Lock the password.'], ['id mia', 'The group is gone. Check SSH keys too, because they still work.']], man('usermod', 8)),
@@ -210,6 +216,7 @@ export const guide: Entry[] = [
 
 /** Which entry explains a command that a mission teaches. First match wins. */
 const rules: [RegExp, string][] = [
+  [/^wc/, 'wc'], [/^whoami/, 'whoami'], [/^echo "\$/, 'variables'],
   [/^sort -rn \| head/, 'pipe'], [/^git rm|gitignore/, 'gitignore'], [/^git (status|diff)/, 'git-status'], [/^git switch/, 'git-branch'], [/^git (add|commit)/, 'git-commit'], [/^git (log|show)/, 'git-log'], [/^git revert/, 'git-revert'], [/^git push/, 'git-push'],
   [/^openssl|sudo tee/, 'secrets'], [/^sha256sum/, 'sha256sum'],
   [/^(Type=|OnCalendar|Persistent)|list-timers/, 'timer'], [/^sudo nano .*\.service|daemon-reload|^systemctl cat/, 'unit-file'],
@@ -217,7 +224,7 @@ const rules: [RegExp, string][] = [
   [/^#!|^for /, 'script'], [/^if |^exit|^echo \$\?/, 'exit-code'], [/^\$1|=\$\(/, 'variables'],
   [/sshd/, 'sshd'], [/nginx -t/, 'nginx'], [/^cat \/etc\/hosts|^dig|^getent/, 'dig'], [/^curl/, 'curl'], [/ ss /, 'ss'],
   [/^df/, 'df'], [/ du /, 'du'], [/truncate/, 'truncate'], [/lsof/, 'lsof'],
-  [/kill/, 'kill'], [/^(ps|pgrep)/, 'ps'], [/useradd/, 'useradd'], [/^id |usermod|gpasswd/, 'id-usermod'],
+  [/kill/, 'kill'], [/^(ps|pgrep)/, 'ps'], [/useradd/, 'useradd'], [/^id\b|usermod|gpasswd/, 'id-usermod'],
   [/chmod/, 'chmod'], [/chown/, 'chown'], [/^sudo -u/, 'sudo'], [/ln -s|^readlink/, 'ln'],
   [/^sort/, 'sort-uniq'], [/awk|cut/, 'cut-awk'], [/\|/, 'pipe'], [/^(head|tail)/, 'head-tail'], [/^grep/, 'grep'], [/find/, 'find'], [/sed/, 'sed'], [/^diff/, 'diff'],
   [/>/, 'redirect'], [/^(pwd|cd)/, 'cd-pwd'], [/^ls/, 'ls'], [/^cat/, 'cat'], [/^mkdir/, 'mkdir'], [/cp /, 'cp'], [/^mv/, 'mv'], [/^rm/, 'rm'], [/nano/, 'nano'],

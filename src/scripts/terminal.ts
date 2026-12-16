@@ -1,6 +1,9 @@
 import { Machine } from '../sim/machine';
 import { missions } from '../sim/missions';
 import { Incomplete, Shell } from '../sim/shell';
+import { tip, type Ran } from '../sim/coach';
+import type { FileWork } from '../sim/guides';
+import type { Checked } from './guide';
 import { finish } from './progress';
 
 type Step = { run: string } | { save: string; path: string; user: string };
@@ -17,7 +20,7 @@ function attach(root: HTMLElement): void {
   const text = q<HTMLTextAreaElement>('textarea');
   const editNote = q('[data-edit-note]');
   const intro = log.innerHTML;
-  const key = `runbook:machine:${mission.id}`;
+  const key = `runscloud:machine:${mission.id}`;
 
   let sh!: Shell;
   let steps: Step[] = [];
@@ -60,7 +63,7 @@ function attach(root: HTMLElement): void {
     label.textContent = buffer ? '> ' : sh.prompt;
     log.scrollTop = log.scrollHeight;
   };
-  const grade = () => {
+  const grade = (more: Pick<Checked, 'ran' | 'reset' | 'saved'> = {}) => {
     const results = mission.checks.map((c) => {
       try {
         return c.test(sh.m, sh);
@@ -68,7 +71,7 @@ function attach(root: HTMLElement): void {
         return false;
       }
     });
-    document.dispatchEvent(new CustomEvent('mission:checked', { detail: { id: mission.id, results } }));
+    document.dispatchEvent(new CustomEvent('mission:checked', { detail: { id: mission.id, results, m: sh.m, sh, ...more } satisfies Checked }));
     if (results.every(Boolean)) finish(`linux/${mission.id}`);
   };
   const openEditor = (path: string, user: string) => {
@@ -88,7 +91,8 @@ function attach(root: HTMLElement): void {
     refresh();
     input.focus();
   };
-  const submit = (line: string, quiet = false) => {
+  const submit = (line: string, quiet = false): Ran | undefined => {
+    let ran: Ran | undefined;
     if (!quiet) echo(buffer ? '> ' : sh.prompt, line);
     const whole = buffer ? `${buffer}\n${line}` : line;
     try {
@@ -98,7 +102,10 @@ function attach(root: HTMLElement): void {
       if (!quiet) {
         print(r.out);
         print(r.err, r.code ? 'err' : ''); // Some commands report success on stderr.
+        const help = r.code ? tip(whole, r.err) : '';
+        if (help) print(`Tip: ${help}`, 'note');
       }
+      ran = { line: whole, code: r.code, err: r.err };
       const ask = sh.request;
       if (ask?.kind === 'clear') log.replaceChildren();
       if (ask?.kind === 'edit' && !quiet) openEditor(ask.path, ask.user);
@@ -110,15 +117,16 @@ function attach(root: HTMLElement): void {
       }
     }
     at = sh.history.length;
+    return ran;
   };
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const line = input.value;
     input.value = '';
-    submit(line);
+    const ran = submit(line);
     remember();
-    grade();
+    grade({ ran });
     if (!editing) refresh();
   });
   // A single-line field drops line breaks, so a pasted script is entered line by line.
@@ -128,10 +136,11 @@ function attach(root: HTMLElement): void {
     e.preventDefault();
     const parts = (input.value + pasted).split('\n');
     const last = parts.pop()!;
-    for (const p of parts) if (!editing) submit(p);
+    let ran: Ran | undefined;
+    for (const p of parts) if (!editing) ran = submit(p) ?? ran;
     input.value = last;
     remember();
-    grade();
+    grade({ ran });
     if (!editing) refresh();
   });
   input.addEventListener('keydown', (e) => {
@@ -179,7 +188,7 @@ function attach(root: HTMLElement): void {
     print(`Saved ${path}`, 'note');
     remember();
     closeEditor();
-    grade();
+    grade({ saved: true });
   });
   q('[data-close]').addEventListener('click', closeEditor);
   q('[data-reset]').addEventListener('click', () => {
@@ -189,8 +198,29 @@ function attach(root: HTMLElement): void {
     if (!editor.hidden) closeEditor();
     input.value = '';
     refresh();
-    grade();
+    grade({ reset: true });
     input.focus();
+  });
+  // The guide can fill the box or the editor. The learner still presses Run or Save file.
+  document.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('[data-type], [data-write]');
+    if (!b) return;
+    if (b.dataset['type'] !== undefined) {
+      if (editing) closeEditor();
+      input.value = b.dataset['type'];
+      input.focus({ preventScroll: true });
+    } else if (editing) {
+      const f = JSON.parse(b.dataset['write']!) as FileWork;
+      if (f.path !== editing.path) editNote.textContent = `This is ${editing.path}. The step is about ${f.path}.`;
+      else text.value = 'text' in f ? f.text : text.value.replace(f.from, f.to);
+      text.focus({ preventScroll: true });
+    } else print('Run the command first. Then the editor opens here.', 'note');
+    refresh();
+    root.scrollIntoView({ block: 'nearest' });
+  });
+  document.addEventListener('term:note', (e) => {
+    print((e as CustomEvent<string>).detail, 'note');
+    refresh();
   });
 
   boot();
@@ -209,11 +239,11 @@ function attach(root: HTMLElement): void {
     boot();
   }
   input.disabled = false;
-  input.placeholder = '';
+  input.placeholder = 'Type a command here';
   refresh();
   // The page's own script may run after this one, so report the first result once every script is ready.
   if (document.readyState === 'complete') grade();
-  else addEventListener('DOMContentLoaded', grade, { once: true });
+  else addEventListener('DOMContentLoaded', () => grade(), { once: true });
 }
 
 document.querySelectorAll<HTMLElement>('.term[data-mission]').forEach(attach);

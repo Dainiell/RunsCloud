@@ -14,13 +14,15 @@ const shown = opening.map((line) => ({ prompt: sh.prompt, line, ...sh.run(line) 
 
 <section class="term" data-mission={mission} aria-label="Practice server">
   <div class="term__top">
-    <span>Simulated Linux server, in your browser</span>
+    <span>Practice server</span>
     <button class="btn btn--small needs-js" type="button" data-reset>Reset server</button>
   </div>
-  <div class="term__log" role="log" aria-label="Terminal output" tabindex="0">{shown.map((s) => <Fragment><pre class="in"><span>{s.prompt} </span>{s.line}</pre>{s.out && <pre>{s.out.trimEnd()}</pre>}{s.err && <pre class="err">{s.err.trimEnd()}</pre>}</Fragment>)}<pre class="note">Type help to see the commands. Tab completes names.</pre></div>
+  <div class="term__log" role="log" aria-label="Terminal output" tabindex="0">{shown.map((s) => <Fragment><pre class="in"><span>{s.prompt} </span>{s.line}</pre>{s.out && <pre>{s.out.trimEnd()}</pre>}{s.err && <pre class="err">{s.err.trimEnd()}</pre>}</Fragment>)}<pre class="note">Type a command in the box below, then press Run or Enter.</pre></div>
+  <div class="term__back" hidden data-back><span>This step is done.</span><button class="btn btn--small btn--main" type="button">Read what it means</button></div>
   <form class="term__line" autocomplete="off">
     <label for={`cmd-${mission}`}>{sh.prompt}</label>
     <input id={`cmd-${mission}`} type="text" disabled placeholder="Needs JavaScript" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="send" aria-describedby={`tip-${mission}`} />
+    <button class="btn btn--main needs-js" type="submit">Run</button>
     <span id={`tip-${mission}`} class="visually-hidden">Press Enter to run a command. Tab completes a name when the field has text. Clear the field to move on with Tab.</span>
   </form>
   <div class="term__edit" hidden>
@@ -28,7 +30,7 @@ const shown = opening.map((line) => ({ prompt: sh.prompt, line, ...sh.run(line) 
     <div class="row">
       <span data-edit-note role="status"></span>
       <button class="btn btn--small" type="button" data-close>Close</button>
-      <button class="btn btn--small" type="button" data-save>Save file</button>
+      <button class="btn btn--small btn--main" type="button" data-save>Save file</button>
     </div>
   </div>
 </section>

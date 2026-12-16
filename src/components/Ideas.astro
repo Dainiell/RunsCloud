@@ -1,0 +1,15 @@
+---
+/** The ideas behind a task, each with a picture from the command guide when there is one. */
+import Change from './Change.astro';
+import { guide } from '../data/guide';
+import { units } from '../data/units';
+interface Props { id: string }
+const ideas = units[Astro.props.id]!.ideas.map((i) => ({ ...i, g: guide.find((g) => g.id === i.pic) }));
+---
+{ideas.map((i) => (
+  <section class="tile idea">
+    <h3>{i.title}</h3>
+    <p>{i.text}</p>
+    {i.g && <Change from={i.g.from} by={i.g.by} to={i.g.to} alt={`An example of ${i.g.name}, before and after`} />}
+  </section>
+))}

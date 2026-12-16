@@ -1,6 +1,12 @@
 ---
+import Aims from '../../components/Aims.astro';
+import Ideas from '../../components/Ideas.astro';
+import Quiz from '../../components/Quiz.astro';
+import Stages from '../../components/Stages.astro';
+import { units } from '../../data/units';
 import Base from '../../layouts/Base.astro';
 import Code from '../../components/Code.astro';
+import LabStep from '../../components/LabStep.astro';
 import Icon from '../../components/Icon.astro';
 import Map from '../../components/Map.astro';
 import { labPictures } from '../../data/pictures';
@@ -17,8 +23,8 @@ const after = labs[labs.indexOf(lab) + 1];
 const next = after && azure.groups[after.group]!.tier === tier ? after : undefined;
 const hours = `${Math.floor(lab.minutes / 60)} h${lab.minutes % 60 ? ` ${lab.minutes % 60} min` : ''}`;
 const date = new Date(lab.docsChecked).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-/** Section, name, and the checklist steps that complete it. */
-const nav: [string, string, string?][] = [['ticket', 'Ticket'], ['parts', 'What you will use'], ['before', 'Before you start'], ['build', 'Build it', 'console cli terraform'], ['help', 'Hints and solution'], ['verify', 'Check it', 'verify'], ['fault', 'Break and fix', 'fault'], ['teardown', 'Clean up', 'teardown'], ['evidence', 'Portfolio', 'evidence'], ['interview', 'Interview'], ['sources', 'Sources']];
+/** The sections of the practice: id, name, and the checklist steps that complete it. */
+const nav: [string, string, string?][] = [['setup', 'Set up your computer', 'setup'], ['build', 'Build it', 'console cli terraform'], ['help', 'Hints and solution'], ['verify', 'Check it', 'verify'], ['fault', 'Break and fix', 'fault'], ['teardown', 'Clean up', 'teardown']];
 const picture = labPictures[lab.id]!;
 const tested = lab.status === 'tested';
 ---
@@ -35,21 +41,17 @@ const tested = lab.status === 'tested';
   </div>
   <div class="container" data-line={tier} data-lab={lab.id}>
     <header class="head"><h1>{lab.title}</h1><p>{lab.summary}</p></header>
-    <div class="lab">
-      <nav class="lab__nav" aria-label="Parts of this lab"><ul class="plain">{nav.map(([id, name, needs]) => <li><a href={`#${id}`} data-needs={needs}>{name}</a></li>)}</ul></nav>
-      <div>
+    <Stages id={`azure/${lab.id}`}>
+    <div class="part part--wide is-on" id="overview" data-stage="overview"><div class="lab lab--one"><div>
         <section id="ticket" aria-labelledby="h-ticket">
-          <h2 id="h-ticket">The ticket</h2>
+          <h2 id="h-ticket" tabindex="-1">The ticket</h2>
           <p class="muted small">From: {lab.ticket.from}</p>
           <p>{lab.ticket.ask}</p>
           <p class="muted">{lab.ticket.why}</p>
-          <h3>Done when</h3>
-          <ul>{lab.ticket.accept.map((a) => <li>{a}</li>)}</ul>
-        </section>
-        <section id="parts" aria-labelledby="h-parts">
-          <h2 id="h-parts">What you will use</h2>
           <Map map={picture.map} />
-          <dl class="pieces">{picture.pieces.map((p) => <div><Icon name={p.icon} /><dt>{p.name}</dt><dd>{p.use}</dd><dd class="muted">Think of it as: {p.like.replace(/^./, (c) => c.toLowerCase())}</dd></div>)}</dl>
+          <h3>What you must do</h3>
+          <p>You are finished when all of this is true:</p>
+          <ul>{lab.ticket.accept.map((a) => <li>{a}</li>)}</ul>
         </section>
         <section id="before" aria-labelledby="h-before">
           <h2 id="h-before">Before you start</h2>
@@ -59,24 +61,83 @@ const tested = lab.status === 'tested';
           <p>Azure’s $200 credit ends 30 days after you sign up, used or not. Open the account only when you have time for the labs.</p>
           <p>Never paste a password, key or token into this site. It has no field that needs one.</p>
         </section>
+      </div></div>
+      <Aims id={lab.id} needs={[`About ${hours}. You can stop between the parts.`, 'Your own Azure account and a computer', `Cost: ${lab.cost.short}`]} />
+      <div class="row part__go"><a class="btn btn--main" href="#learn" data-done="overview">Start the lesson</a><a class="btn" href="#practice" data-done="overview">I know this, go to the practice</a></div>
+    </div>
+    <div class="part" id="learn" data-stage="learn"><div class="lab lab--one"><div>
+      <h2 id="h-learn" tabindex="-1">Three ideas to know first</h2>
+      <Ideas id={lab.id} />
+        <section id="parts" aria-labelledby="h-parts">
+          <h3 id="h-parts">The parts of Azure you will use</h3>
+          <dl class="pieces">{picture.pieces.map((p) => <div><Icon name={p.icon} /><dt>{p.name}</dt><dd>{p.use}</dd><dd class="muted">Think of it as: {p.like.replace(/^./, (c) => c.toLowerCase())}</dd></div>)}</dl>
+        </section>
+      <div class="row"><a class="btn btn--main" href="#quiz" data-done="learn">Go to the quiz</a></div>
+    </div></div></div>
+    <div class="part" id="quiz" data-stage="quiz">
+      <h2 tabindex="-1">Three quick questions</h2>
+      <p>They show you whether the ideas are clear. A wrong answer costs nothing.</p>
+      <Quiz id={lab.id} />
+    </div>
+    <div class="part part--full" id="practice" data-stage="practice">
+      <h2 class="visually-hidden" tabindex="-1">Practice</h2>
+      <div class="tile lab__plan">
+        <p>Work from top to bottom: set up, build, check, break and fix, clean up. Each step says what you should see.</p>
+        <div class="row needs-js"><button class="btn btn--main" type="button" data-resume>Start the first step</button></div>
+      </div>
+    <div class="lab">
+      <nav class="lab__nav" aria-label="Parts of the practice"><ul class="plain">{nav.map(([id, name, needs]) => <li><a href={`#${id}`} data-needs={needs}>{name}</a></li>)}</ul></nav>
+      <div>
+        <section id="setup" aria-labelledby="h-setup">
+          <h2 id="h-setup">Set up your computer</h2>
+          <p>You do this lab in your own Azure account, not on this site. The portal steps happen in your browser. Every command on this page goes into a Bash window on your computer.</p>
+          <div class="steps" data-part="setup">
+            <LabStep part="setup" n={1} of={4} title="Open a Bash window" see="A window with a line that ends in $. You type after that sign.">
+              <p><b>Windows:</b> open Ubuntu from the Start menu. If you do not have it, open PowerShell as administrator, run the command below, and restart your computer. <a href="https://learn.microsoft.com/en-us/windows/wsl/install">Microsoft’s guide for this step</a>.</p>
+              <Code code="wsl --install" label="Windows only, in PowerShell" />
+              <p><b>Mac:</b> open the app called Terminal.</p>
+            </LabStep>
+            <LabStep part="setup" n={2} of={4} title="Check that the three tools are there" see="A version number from each one. If you see command not found, install that tool from its official page, then try again.">
+              <Code code={'az version\npython3 --version\nterraform version'} label="Check the tools" />
+              <ul><li><a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli">Install the Azure CLI</a> (choose Linux if you use Ubuntu on Windows)</li><li><a href="https://developer.hashicorp.com/terraform/install">Install Terraform</a> (choose Linux if you use Ubuntu on Windows)</li></ul>
+            </LabStep>
+            <LabStep part="setup" n={3} of={4} title="Make a folder for this lab" see={`The line now ends in runscloud/${lab.id}$. Do all the work of this lab in this folder.`}>
+              <Code code={`mkdir -p ~/runscloud/${lab.id}\ncd ~/runscloud/${lab.id}`} label="Make the folder" />
+            </LabStep>
+            <LabStep part="setup" n={4} of={4} title="Put the lab files into that folder" see={`ls shows ${['check.py', ...lab.needs].join(' and ')}.`}>
+              <p>Download the files. Your browser puts them in Downloads. Then copy them. On Windows, replace YOUR-NAME with the name of your Windows folder.</p>
+              <div class="row"><a class="btn" href="/labs/check.py" download>Download check.py</a>{lab.needs.map((f) => <a class="btn" href={`/labs/${lab.id}/${f}`} download>Download {f}</a>)}</div>
+              <Code code={`cp ${['check.py', ...lab.needs].map((f) => `"/mnt/c/Users/YOUR-NAME/Downloads/${f}"`).join(' ')} .\nls`} label="Windows" />
+              <Code code={`cp ${['check.py', ...lab.needs].map((f) => `~/Downloads/${f}`).join(' ')} .\nls`} label="Mac" />
+            </LabStep>
+          </div>
+          <p>Keep this window open while you work. A new window forgets the folder and the names you set, such as <code>$RG</code>.</p>
+          <div class="panel"><details><summary>I closed the window</summary><div>
+            <p>{lab.again ? 'Go back to the folder and set the names again. This works after you built something with the CLI.' : 'Go back to the folder. Then repeat the step you were on.'}</p>
+            <Code code={`cd ~/runscloud/${lab.id}${lab.again ? `\n${lab.again}` : ''}`} label="Continue in a new window" />
+          </div></details></div>
+        </section>
         <section id="build" aria-labelledby="h-build">
           <h2 id="h-build">Build it three ways</h2>
-          <p>Take them in order. The portal shows what exists, the CLI makes it repeatable, and Terraform makes it reviewable. Clean up between passes.</p>
+          <p>You build the same thing three times. First by clicking, so you see what exists. Then with commands, so you can repeat it. Then with Terraform, so a team can review it. You do not have to do all three on one day.</p>
+          {lab.needs && lab.group > 0 && <p class="warn">Before you stop for the day, and before you start the next way, go to <a href="#teardown">Clean up</a> and delete what you built.</p>}
           <div class="tabs needs-js" role="tablist" aria-label="Ways to build">
             {['Portal', 'CLI', 'Terraform'].map((t, n) => <button type="button" role="tab" id={`tab-${n}`} aria-controls={`pass-${n}`} aria-selected={n === 0 ? 'true' : 'false'} data-tab={t.toLowerCase()}>{t}</button>)}
           </div>
           <div role="tabpanel" id="pass-0" aria-labelledby="tab-0" class="pass">
-            {lab.console.map((s) => <div class="step"><h3>{s.title}</h3><ol>{s.steps.map((x) => <li>{x}</li>)}</ol></div>)}
+            <p>Work in your browser. Keep this page open next to the Azure portal.</p>
+            <div class="steps" data-part="console">{lab.console.map((s, n) => <LabStep part="console" n={n + 1} of={lab.console.length} title={s.title} see={s.see}><ol>{s.steps.map((x) => <li>{x}</li>)}</ol></LabStep>)}</div>
             <label class="check"><input type="checkbox" data-step="console" />I finished the portal pass</label>
           </div>
           <div role="tabpanel" id="pass-1" aria-labelledby="tab-1" class="pass">
-            {lab.cli.map((s) => <div class="step"><h3>{s.title}</h3><p>{s.why}</p><Code code={s.code} label={s.title} /></div>)}
+            <p>Work in your Bash window, in the lab folder. Copy one block, paste it, press Enter, and wait for the answer.</p>
+            <div class="steps" data-part="cli">{lab.cli.map((s, n) => <LabStep part="cli" n={n + 1} of={lab.cli.length} title={s.title} see={s.see}><p>{s.why}</p><Code code={s.code} label={s.title} /></LabStep>)}</div>
             <label class="check"><input type="checkbox" data-step="cli" />I finished the CLI pass</label>
           </div>
           <div role="tabpanel" id="pass-2" aria-labelledby="tab-2" class="pass">
             <p>{lab.terraform.intro}</p>
-            <div class="row">{lab.terraform.files.map((f) => <a class="btn" href={`/labs/${lab.id}/${f}`} download>Download {f}</a>)}</div>
-            {lab.terraform.steps.map((s) => <div class="step"><h3>{s.title}</h3><p>{s.why}</p><Code code={s.code} label={s.title} /></div>)}
+            <p>Stay in the lab folder. {lab.terraform.files.join(' and ')} must be in it. Open main.tf once and read it before you run anything.</p>
+            <div class="steps" data-part="terraform">{lab.terraform.steps.map((s, n) => <LabStep part="terraform" n={n + 1} of={lab.terraform.steps.length} title={s.title} see={s.see}><p>{s.why}</p><Code code={s.code} label={s.title} /></LabStep>)}</div>
             <label class="check"><input type="checkbox" data-step="terraform" />I finished the Terraform pass</label>
           </div>
         </section>
@@ -87,14 +148,15 @@ const tested = lab.status === 'tested';
         </section>
         <section id="verify" aria-labelledby="h-verify">
           <h2 id="h-verify">Check it</h2>
-          <p>This script runs on your computer with your own Azure sign-in. It only reads, hides names and IDs, and sends nothing to this site. Read it before you run it.</p>
-          <div class="row"><a class="btn" href="/labs/check.py" download>Download check.py</a></div>
+          <p>This script runs on your computer with your own Azure sign-in. It only reads, hides names and IDs, and sends nothing to this site. Run it in the lab folder after each way of building, before you clean up.</p>
           <Code code={lab.verify} label="Run the check" />
+          <div class="see"><h3>What you should see</h3><p>Every line begins with PASS. A line with FAIL says what to look at. STOP usually means that you must run <code>az login</code> again.</p></div>
           <label class="check"><input type="checkbox" data-step="verify" />Every check passed</label>
         </section>
         <section id="fault" aria-labelledby="h-fault">
           <h2 id="h-fault">Break and fix</h2>
-          <p>Plant the fault in the version you built with the CLI, in the same shell. Take a break, then treat it as a new ticket.</p>
+          <p>Now you practise repair. You break your own work with one command, then find out why it fails.</p>
+          <ol><li>Use the version you built with commands, in the same Bash window.</li><li>Open Plant the fault and run the block. Do not study it.</li><li>Take a short break. Then read the ticket below as if it were new.</li><li>Look for the cause. Use a hint when you are stuck for ten minutes.</li><li>Fix it, then run the check from the part above again.</li></ol>
           <div class="panel"><details><summary>Plant the fault</summary><div><Code code={lab.fault.plant} label="Plant the fault" /></div></details></div>
           <h3>The ticket</h3>
           <p>{lab.fault.ticket}</p>
@@ -105,8 +167,18 @@ const tested = lab.status === 'tested';
         <section id="teardown" aria-labelledby="h-teardown">
           <h2 id="h-teardown">Clean up</h2>
           <p class="warn">Do this today. Anything you leave running can keep costing money, and no alert will stop it.</p>
-          {lab.teardown.map((s) => <div class="step"><h3>{s.title}</h3><p>{s.why}</p><Code code={s.code} label={s.title} /></div>)}
+          <div class="steps" data-part="teardown">{lab.teardown.map((s, n) => <LabStep part="teardown" n={n + 1} of={lab.teardown.length} title={s.title} see={s.see}><p>{s.why}</p><Code code={s.code} label={s.title} /></LabStep>)}</div>
           <label class="check"><input type="checkbox" data-step="teardown" />The clean-up check passed</label>
+        </section>
+        <div class="row"><a class="btn btn--main" href="#recap">Go to the recap</a></div>
+      </div>
+    </div>
+    </div>
+    <div class="part" id="recap" data-stage="recap"><div class="lab lab--one"><div>
+        <section aria-labelledby="h-recap">
+          <h2 id="h-recap" tabindex="-1">After this task you can</h2>
+          <ul>{units[lab.id]!.can.map((c) => <li>{c}</li>)}</ul>
+          <p>Can you explain each one without reading? If not, the <a href="#learn">lesson</a> is still there.</p>
         </section>
         <section id="evidence" aria-labelledby="h-evidence">
           <h2 id="h-evidence">Add it to your portfolio</h2>
@@ -125,7 +197,7 @@ const tested = lab.status === 'tested';
           <p class="muted small">Exam area: {lab.exam}</p>
           <div class="row"><a class="btn" href={next ? `/azure/${next.id}` : `/levels/${tier}`}>{next ? 'Next lab' : `Back to ${tierName(tier)}`}</a></div>
         </section>
-      </div>
-    </div>
+    </div></div></div>
+    </Stages>
   </div>
 </Base>

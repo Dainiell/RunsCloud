@@ -1,6 +1,8 @@
 /** Progress lives in this browser only. Nothing is sent anywhere. */
 export type Progress = { done: Record<string, string>; steps: Record<string, string[]>; path: 'azure' | 'aws' | null };
-const KEY = 'runbook:progress:1';
+const KEY = 'runscloud:progress:1';
+/** The key from before the app was renamed. Read once, so nobody loses finished work. */
+const OLD = 'runbook:progress:1';
 const empty = (): Progress => ({ done: {}, steps: {}, path: null });
 
 /** Accept only the shape we wrote, because a file or a browser extension can contain anything. */
@@ -18,7 +20,7 @@ export function parse(text: string | null): Progress | null {
 }
 export function load(): Progress {
   try {
-    return parse(localStorage.getItem(KEY)) ?? empty();
+    return parse(localStorage.getItem(KEY)) ?? parse(localStorage.getItem(OLD)) ?? empty();
   } catch {
     return empty();
   }

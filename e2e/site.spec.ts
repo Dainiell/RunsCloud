@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { guides } from '../src/sim/guides';
 
 const pages = ['/', '/roadmap', '/roadmap/linux', '/roadmap/incidents', '/levels/beginner', '/levels/intermediate', '/levels/advanced', '/linux', '/linux/broken-service', '/linux/night-incident', '/linux/git-first-change', '/commands', '/commands/chmod', '/commands/lsof', '/commands/git-revert', '/azure', '/azure/account-safety', '/azure/private-storage', '/azure/linux-web-server', '/aws', '/skills', '/start', '/status'];
 const type = async (page: Page, line: string) => {
@@ -18,7 +19,7 @@ for (const path of pages)
   for (const mode of ['dark', 'light'] as const)
     for (const width of [375, 1280])
       test(`${path} is accessible and fits, ${mode} ${width}px`, async ({ page }) => {
-        await page.addInitScript((m) => localStorage.setItem('runbook:mode:2', m), mode);
+        await page.addInitScript((m) => localStorage.setItem('runscloud:mode', m), mode);
         await page.setViewportSize({ width, height: 800 });
         await page.goto(path);
         await expect(page.locator('html')).toHaveAttribute('data-mode', mode);
@@ -26,7 +27,12 @@ for (const path of pages)
           const t = page.getByRole('tab', { name: tab });
           if (await t.count()) await t.click();
         }
-        await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+        await page.evaluate(() => {
+          document.querySelectorAll('details').forEach((d) => (d.open = true));
+          document.querySelectorAll('[data-stage]').forEach((d) => d.classList.add('is-on'));
+          document.querySelectorAll('.quiz fieldset').forEach((d) => d.setAttribute('data-ok', 'true'));
+          document.querySelectorAll('.coach__page').forEach((d) => d.classList.add('is-now', 'is-done'));
+        });
         const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
         expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target + ' ' + (n.any[0]?.message ?? '')).slice(0, 3).join(' | ')}`)).toEqual([]);
         // overflow-x: clip hides a spill, so measure the elements themselves.
@@ -39,7 +45,7 @@ for (const path of pages)
       });
 
 test('a learner can solve a mission, edit a file and keep it after a reload', async ({ page }) => {
-  await page.goto('/linux/broken-service');
+  await page.goto('/linux/broken-service#practice');
   await type(page, 'sudo nano /etc/checkout/checkout.env');
   const editor = page.locator('.term__edit textarea');
   await expect(editor).toBeFocused();
@@ -53,11 +59,11 @@ test('a learner can solve a mission, edit a file and keep it after a reload', as
   await type(page, 'sudo systemctl enable checkout-api');
   await expect(page.locator('[data-solved]')).toBeVisible();
   await page.goto('/');
-  await expect(page.locator('.track').first()).toContainText('1 of 11');
+  await expect(page.locator('.track').first()).toContainText('1 of 22');
   await page.getByRole('link', { name: 'Open Beginner' }).click();
   await page.getByRole('link', { name: 'Open Beginner practice' }).click();
   await expect(page.locator('[data-state-of="linux/broken-service"]')).toHaveText('Done');
-  await expect(page.getByRole('link', { name: 'Continue Beginner' })).toHaveAttribute('href', '/linux/first-login');
+  await expect(page.getByRole('link', { name: 'Continue Beginner' })).toHaveAttribute('href', '/linux/move-around');
 });
 
 test('a topic opens on the roadmap, can be marked as learned, and moves on', async ({ page }) => {
@@ -88,8 +94,9 @@ test('a topic page works without JavaScript', async ({ browser }) => {
 });
 
 test('an explanation opens beside the server, replays, and keeps the work', async ({ page }) => {
-  await page.goto('/linux/broken-service');
+  await page.goto('/linux/broken-service#practice');
   await type(page, 'echo keep me');
+  await page.locator('[data-stage-link=learn]').click();
   const link = page.getByRole('link', { name: 'See how it works: journalctl' });
   await link.click();
   const sheet = page.getByRole('dialog', { name: 'journalctl' });
@@ -117,20 +124,130 @@ test('a replay plays to the end by itself', async ({ page }) => {
 });
 
 test('a Git mission can be solved in the browser', async ({ page }) => {
-  await page.goto('/linux/git-first-change');
+  await page.goto('/linux/git-first-change#practice');
   for (const l of ['cd ~/status-page', 'git switch -c fix-support-email', "sed -i 's/support@old-company.example/help@company.example/' contact.txt", 'git add .', 'git commit -m "Correct the support address"']) await type(page, l);
   await expect(page.locator('[data-solved]')).toBeVisible();
 });
 
-test('the editor refuses to save without permission', async ({ page }) => {
+for (const [id, g] of Object.entries(guides))
+  test(`the guide leads a beginner through ${id}`, async ({ page }) => {
+    await page.goto(`/linux/${id}`);
+    await page.getByRole('link', { name: 'Start the lesson' }).click();
+    await page.getByRole('link', { name: 'Go to the quiz' }).click();
+    await page.getByRole('link', { name: 'Skip to the practice' }).click();
+    for (const [i, s] of g.steps.entries()) {
+      const now = page.locator('.coach__page.is-now');
+      await expect(now.getByRole('heading', { level: 3 })).toHaveText(s.do);
+      await expect(now.locator('.found')).toBeHidden();
+      await now.getByRole('button', { name: 'Type it for me' }).click();
+      await page.getByRole('button', { name: 'Run', exact: true }).click();
+      if (s.file) {
+        await now.getByRole('button', { name: 'Write it for me' }).click();
+        await page.getByRole('button', { name: 'Save file' }).click();
+      }
+      await expect(now.locator('.found')).toContainText(s.see);
+      await page.getByRole('button', { name: 'Read what it means' }).click();
+      await now.getByRole('button', { name: i + 1 === g.steps.length ? 'Go to the recap' : 'Next step' }).click();
+    }
+    await expect(page.locator('#h-recap')).toBeFocused();
+    await expect(page.locator('[data-open]')).toBeHidden();
+    await expect(page.locator('[data-can][data-ok="true"]')).toHaveCount(3);
+    await page.getByRole('button', { name: 'Do it again on your own' }).click();
+    await expect(page.getByRole('tab', { name: 'On my own' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('[data-solved]')).toBeHidden();
+  });
+
+test('the guide helps with a wrong command and remembers the step', async ({ page }) => {
+  await page.goto('/linux/broken-service#practice');
+  await type(page, 'systemctl staus checkout-api');
+  await expect(page.locator('.is-now [data-say]')).toContainText('Close');
+  await expect(page.locator('.term__log')).toContainText('Check the spelling of the second word');
+  await type(page, 'cat FILE');
+  await expect(page.locator('.term__log')).toContainText('placeholders');
+  await type(page, 'systemctl status checkout-api');
+  await page.locator('.is-now .found button').click();
+  await page.reload();
+  await expect(page.locator('[data-at]').first()).toHaveText('Step 2 of 7');
+  await page.getByRole('tab', { name: 'On my own' }).click();
+  await expect(page.locator('.ticket')).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
+});
+
+test('every task leads from the overview to the recap, and remembers the finished parts', async ({ page }) => {
   await page.goto('/linux/broken-service');
+  const on = page.locator('[data-stage].is-on');
+  await expect(on).toHaveAttribute('id', 'overview');
+  await expect(on).toContainText('What you must do');
+  await expect(on.locator('.firsts li')).toHaveCount(3);
+  await page.getByRole('link', { name: 'Start the lesson' }).click();
+  await expect(on).toHaveAttribute('id', 'learn');
+  await expect(page.locator('#h-learn')).toBeFocused();
+  await page.getByRole('link', { name: 'Go to the quiz' }).click();
+  const sets = page.locator('[data-answer]');
+  for (const [i, s] of (await sets.all()).entries()) {
+    const right = Number(await s.getAttribute('data-answer'));
+    await s.locator(`input[value="${i ? right : (right + 1) % 3}"]`).check();
+  }
+  await page.getByRole('button', { name: 'Check my answers' }).click();
+  await expect(page.locator('[data-score]')).toContainText('2 of 3 right');
+  await expect(sets.first()).toContainText('The answer is: Read its status and messages');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(sets.first().locator('.why')).toBeHidden();
+  for (const s of await sets.all()) await s.locator(`input[value="${await s.getAttribute('data-answer')}"]`).check();
+  await page.getByRole('button', { name: 'Check my answers' }).click();
+  await expect(page.locator('[data-score]')).toContainText('You are ready');
+  await page.getByRole('link', { name: 'Go to the practice' }).last().click();
+  await expect(page.locator('.term')).toBeVisible();
+  await page.goBack();
+  await expect(on).toHaveAttribute('id', 'quiz');
+  await page.goto('/linux/broken-service');
+  await expect(page.locator('.stages__go.is-done')).toHaveCount(3);
+  await page.locator('[data-stage-link=recap]').click();
+  await expect(page.locator('[data-open]')).toBeVisible();
+  await expect(page.locator('[data-can][data-ok="true"]')).toHaveCount(0);
+});
+
+test('a link to one section of a lab opens the part that holds it', async ({ page }) => {
+  await page.goto('/azure/private-storage#teardown');
+  await expect(page.locator('#h-teardown')).toBeInViewport();
+  await page.locator('[data-stage-link=overview]').click();
+  await expect(page.locator('#h-ticket')).toBeInViewport();
+  await expect(page.locator('.facts')).toBeInViewport();
+});
+
+test('finished work from before the new name is kept', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('runbook:progress:1', '{"done":{"linux/broken-service":"2026-12-16T00:00:00Z"},"steps":{},"path":null}'));
+  await page.goto('/linux');
+  await expect(page.locator('[data-state-of="linux/broken-service"]')).toHaveText('Done');
+});
+
+test('the steps of a lab open one by one and are remembered', async ({ page }) => {
+  await page.goto('/azure/private-storage#practice');
+  await page.getByRole('button', { name: 'Start the first step' }).click();
+  const open = page.locator('#setup .lab-step[open]');
+  for (const title of ['Open a Bash window', 'Check that the three tools', 'Make a folder', 'Put the lab files']) {
+    await expect(open).toContainText(title);
+    await open.locator('[data-sub-done]').click();
+  }
+  await page.locator('#pass-0 .lab-step[open] [data-sub-done]').click();
+  await page.reload();
+  await expect(page.locator('#pass-0 .lab-step[open]')).toContainText('Close the unsafe ways in');
+  await page.getByRole('button', { name: 'Continue where you stopped' }).click();
+  await expect(page.locator('#pass-0 .lab-step[open] summary')).toBeFocused();
+  for (let i = 0; i < 3; i++) await page.locator('#pass-0 .lab-step[open] [data-sub-done]').click();
+  await expect(page.locator('#pass-0 input[data-step]')).toBeChecked();
+});
+
+test('the editor refuses to save without permission', async ({ page }) => {
+  await page.goto('/linux/broken-service#practice');
   await type(page, 'nano /etc/checkout/checkout.env');
   await page.getByRole('button', { name: 'Save file' }).click();
   await expect(page.locator('[data-edit-note]')).toContainText('Permission denied');
 });
 
 test('the terminal completes, recalls, cancels and lets the keyboard leave', async ({ page }) => {
-  await page.goto('/linux/broken-service');
+  await page.goto('/linux/broken-service#practice');
   const box = page.locator('.term__line input');
   await box.fill('cat /etc/chec');
   await box.press('Tab');
@@ -148,20 +265,24 @@ test('the terminal completes, recalls, cancels and lets the keyboard leave', asy
 
 test('a pasted script runs line by line', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.goto('/linux/broken-service');
+  await page.goto('/linux/broken-service#practice');
   await page.evaluate(() => navigator.clipboard.writeText("cat > a.sh <<'EOF'\necho one\necho two\nEOF\nbash a.sh\n"));
   await page.locator('.term__line input').press('Control+v');
   await expect(page.locator('.term__log')).toContainText('one\ntwo');
 });
 
 test('lab progress is kept, and all parts finish the lab', async ({ page }) => {
-  await page.goto('/azure/private-storage?with=cli');
+  await page.goto('/azure/private-storage?with=cli#practice');
   await expect(page.getByRole('tab', { name: 'CLI' })).toHaveAttribute('aria-selected', 'true');
   for (const tab of ['Portal', 'CLI', 'Terraform']) {
     await page.getByRole('tab', { name: tab }).click();
     await page.getByRole('tabpanel').getByRole('checkbox').check();
   }
   for (const box of await page.locator('input[data-step]:visible').all()) await box.check();
+  await page.getByRole('link', { name: 'Go to the recap' }).click();
+  await expect(page.locator('[data-lab-left]')).toHaveText(/^[1-9]\d* of \d+ parts done\.$/);
+  await page.locator('#evidence input').check();
+  await expect(page.locator('[data-lab-left]')).toContainText('Every part is done');
   await page.goto('/azure');
   await expect(page.locator('[data-state-of="azure/private-storage"]')).toHaveText('Done');
 });
@@ -184,15 +305,15 @@ test('progress downloads, merges and rejects junk', async ({ page }) => {
   await expect(page.locator('[data-progress-note]')).toContainText('Loaded');
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download progress' }).click();
-  expect((await download).suggestedFilename()).toBe('runbook-progress.json');
-  expect(await page.evaluate(() => localStorage.getItem('runbook:progress:1'))).not.toContain('<b>');
+  expect((await download).suggestedFilename()).toBe('runscloud-progress.json');
+  expect(await page.evaluate(() => localStorage.getItem('runscloud:progress:1'))).not.toContain('<b>');
 });
 
 test('the start check sends a beginner to the first mission', async ({ page }) => {
   await page.goto('/start');
   for (const q of await page.locator('[data-right]').all()) await q.getByLabel('I do not know yet').check();
   await page.getByRole('button', { name: 'Show my start' }).click();
-  await expect(page.getByRole('link', { name: 'Open the first mission' })).toBeFocused();
+  await expect(page.getByRole('link', { name: 'Open the first task' })).toBeFocused();
 });
 
 test('the start check sends somebody who knows the basics to Intermediate', async ({ page }) => {
@@ -205,7 +326,7 @@ test('the start check sends somebody who knows the basics to Intermediate', asyn
 test('content is readable without JavaScript', async ({ browser }) => {
   const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
   await page.goto('/azure/private-storage');
-  for (const id of ['#pass-0', '#pass-1', '#pass-2']) await expect(page.locator(id)).toBeVisible();
+  for (const id of ['#overview', '#learn', '#quiz', '#recap', '#pass-0', '#pass-1', '#pass-2']) await expect(page.locator(id)).toBeVisible();
   await page.goto('/');
   await expect(page.locator('.term__log')).toContainText('DATABASE_URL is missing');
 });

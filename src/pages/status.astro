@@ -4,6 +4,7 @@ import { guide } from '../data/guide';
 import { topics } from '../data/topics';
 import { labs } from '../data/labs';
 import { missions } from '../sim/missions';
+import { units } from '../data/units';
 ---
 <Base title="What has been tested" description="Which missions and labs were tested, how, and what is still unknown.">
   <div class="container">
@@ -13,6 +14,7 @@ import { missions } from '../sim/missions';
         <thead><tr><th scope="col">Work</th><th scope="col">Status</th><th scope="col">How it was checked</th></tr></thead>
         <tbody>
           <tr><td>{missions.length} Linux missions</td><td>Tested in the simulator</td><td>Every solution runs automatically and must pass every goal. They were not run on a real server.</td></tr>
+          <tr><td>{Object.keys(units).length} lessons with a quiz</td><td>Not reviewed</td><td>Written for this site. Tests check that each one is complete and in the right order. No expert has reviewed the text.</td></tr>
           <tr><td>{topics.length} roadmap topics</td><td>Links checked</td><td>Every Azure and AWS link opened its official page on 16 December 2026. No expert has reviewed the lessons.</td></tr>
           <tr><td>{guide.length} command replays</td><td>Tested in the simulator</td><td>The output comes from the practice server each time the site is built. Nobody typed it by hand. Real servers print more detail.</td></tr>
           {labs.map((l) => <tr><td><a href={`/azure/${l.id}`}>{l.title}</a></td><td>{l.status === 'tested' ? 'Tested' : 'Untested'}</td><td>Commands and options checked against Azure CLI 2.94.1. Terraform syntax checked, arguments compared with the azurerm 5.16.0 documentation. Not run in a real account.</td></tr>)}

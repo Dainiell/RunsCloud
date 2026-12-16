@@ -21,7 +21,7 @@ const top = skills
   .slice(0, 6);
 const peek = ['ls', 'grep', 'tail', 'chmod', 'find', 'df', 'ps', 'curl', 'ssh', 'journalctl', 'tar', 'crontab'].flatMap((id) => guide.filter((g) => g.id === id));
 ---
-<Base title="Runbook: hands-on cloud engineering practice" description="Practise Linux, Azure and AWS by fixing realistic faults, from beginner to advanced.">
+<Base title="runsCloud: hands-on cloud engineering practice" description="Practise Linux, Azure and AWS by fixing realistic faults, from beginner to advanced.">
   <div class="container">
     <header class="head">
       <h1>Learn cloud work by fixing it</h1>
@@ -75,8 +75,10 @@ const peek = ['ls', 'grep', 'tail', 'chmod', 'find', 'df', 'ps', 'curl', 'ssh', 
     <section class="try" aria-labelledby="try">
       <div class="try__say">
         <h2 id="try">This server is broken. Fix it.</h2>
-        <p>The checkout service will not start, and the log says why. Type a command to look around. Nothing here can break your computer.</p>
-        <a class="btn" href="/linux/broken-service">Open the full mission</a>
+        <p>The checkout program of a web shop will not start. Its message says why: a setting has the wrong name. Look at the settings file and see for yourself.</p>
+        <div class="row needs-js"><button class="btn" type="button" data-type="cat /etc/checkout/checkout.env">Type the command for me</button></div>
+        <p>Then press <b>Run</b>. Nothing here can break your computer.</p>
+        <a class="btn btn--main" href="/linux/broken-service">Fix it step by step</a>
       </div>
       <Terminal mission="broken-service" opening={['systemctl status checkout-api -n 4']} />
     </section>

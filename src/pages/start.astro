@@ -41,9 +41,9 @@ const quiz = [
     const path = answers.get('path') === 'aws' ? 'aws' : 'azure';
     save({ ...load(), path });
     const [text, name, href] =
-      score <= 1 ? ['Your level is Beginner. Start with the first mission, which teaches the commands as you go.', 'Open the first mission', '/linux/first-login']
+      score <= 1 ? ['Your level is Beginner. Start with the first task. It begins with a short lesson and needs no experience.', 'Open the first task', '/linux/move-around']
       : score < 4 ? [`Your level is Beginner, and you already know ${score} of 4 answers. Start with the failed service.`, 'Open the failed service', '/linux/broken-service']
-      : ['Your level is Intermediate. If the first mission feels hard, go back to Beginner.', 'Open the full disk mission', '/linux/disk-full'];
+      : ['Your level is Intermediate. If the first task feels hard, go back to Beginner.', 'Open the full disk task', '/linux/disk-full'];
     const p = document.createElement('p');
     p.textContent = text!;
     const a = document.createElement('a');

@@ -1,0 +1,21 @@
+---
+/** What you learn, what to know first, and the way in. */
+import { labs } from '../data/labs';
+import { units } from '../data/units';
+import { missions } from '../sim/missions';
+interface Props { id: string; needs: string[] }
+const { id, needs } = Astro.props;
+const u = units[id]!;
+const first = u.need.map((n) => {
+  const lab = labs.find((l) => l.id === n);
+  return { key: `${lab ? 'azure' : 'linux'}/${n}`, title: (lab ?? missions.find((m) => m.id === n))!.title };
+});
+---
+<div class="aims">
+  <section class="tile"><h2>You will learn to</h2><ul>{u.can.map((c) => <li>{c.replace(/^./, (x) => x.toLowerCase())}</li>)}</ul></section>
+  <section class="tile">
+    <h2>Know this first</h2>
+    {first.length ? <Fragment><p class="small">If one of these is new to you, do it before this task.</p><ul class="plain firsts">{first.map((f) => <li><a href={`/${f.key}`}>{f.title}</a><span class="state" data-state-of={f.key}>Not done</span></li>)}</ul></Fragment> : <p>Nothing. You can start right here.</p>}
+  </section>
+  <section class="tile"><h2>You need</h2><ul>{needs.map((n) => <li>{n}</li>)}</ul></section>
+</div>

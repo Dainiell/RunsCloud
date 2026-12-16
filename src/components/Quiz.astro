@@ -1,0 +1,63 @@
+---
+/** Three questions before the practice. It never blocks anybody, and every answer comes with its reason. */
+import { units } from '../data/units';
+interface Props { id: string }
+const { quiz } = units[Astro.props.id]!;
+---
+<form class="quiz" data-check>
+  {quiz.map((x, n) => (
+    <fieldset data-answer={x.right}>
+      <legend>{n + 1}. {x.q}</legend>
+      {x.a.map((a, i) => <label class="check"><input type="radio" name={`q${n}`} value={i} required />{a}</label>)}
+      <p class="why"><b data-verdict>The answer: {x.a[x.right]}.</b> {x.why}</p>
+    </fieldset>
+  ))}
+  <div class="stack needs-js">
+    <p class="quiz__score" role="status" data-score></p>
+    <div class="row"><button class="btn btn--main" type="submit" data-grade>Check my answers</button><button class="btn" type="reset" hidden data-retry>Try again</button><a class="btn" href="#learn">Read the lesson again</a><a class="btn" href="#practice" data-onto>Skip to the practice</a></div>
+  </div>
+</form>
+<script>
+  import { tick } from '../scripts/stage';
+  const form = document.querySelector<HTMLFormElement>('[data-check]')!;
+  const $ = <T extends HTMLElement>(s: string) => form.querySelector<T>(s)!;
+  const sets = [...form.querySelectorAll<HTMLElement>('[data-answer]')];
+  const score = $('[data-score]');
+  const look = (done: boolean) => {
+    $('[data-grade]').hidden = done;
+    $('[data-retry]').hidden = !done;
+    const on = $('[data-onto]');
+    on.textContent = done ? 'Go to the practice' : 'Skip to the practice';
+    on.classList.toggle('btn--main', done);
+  };
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const said = new FormData(form);
+    let good = 0;
+    sets.forEach((s, n) => {
+      const ok = said.get(`q${n}`) === s.dataset['answer'];
+      if (ok) good++;
+      s.dataset['ok'] = String(ok);
+      const right = s.querySelectorAll('label')[Number(s.dataset['answer'])]!.textContent!.trim();
+      s.querySelector('[data-verdict]')!.textContent = ok ? 'Right.' : `Not yet. The answer is: ${right}.`;
+      s.querySelectorAll('input').forEach((i) => (i.disabled = true));
+    });
+    score.textContent = good === sets.length ? 'All right. You are ready for the practice.' : `${good} of ${sets.length} right. Read the reasons, then go on. You may also read the lesson again.`;
+    tick('quiz');
+    look(true);
+    const on = $('[data-onto]');
+    score.scrollIntoView({ block: 'nearest' });
+    on.focus({ preventScroll: true });
+  });
+  form.addEventListener('reset', () => {
+    for (const s of sets) {
+      delete s.dataset['ok'];
+      s.querySelectorAll('input').forEach((i) => (i.disabled = false));
+    }
+    score.textContent = '';
+    look(false);
+    const first = form.querySelector('input')!;
+    first.closest('fieldset')!.scrollIntoView({ block: 'nearest' });
+    first.focus({ preventScroll: true });
+  });
+</script>

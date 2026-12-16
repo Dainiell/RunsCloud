@@ -871,6 +871,8 @@ export const commands: Record<string, Command> = {
       const rows = [...m.services].filter(([n, s]) => n.endsWith('.timer') && (s.state === 'active' || f.has('all'))).map(([n, s]) => [Machine.parseUnit(s.loaded)['Timer.OnCalendar'] ?? '-', n, (Machine.parseUnit(s.loaded)['Timer.Unit'] ?? n.replace(/timer$/, 'service'))]);
       return ok(join([...table([['SCHEDULE', 'UNIT', 'ACTIVATES'], ...rows]), '', `${rows.length} timers listed.`]));
     }
+    const verbs = ['status', 'start', 'stop', 'restart', 'try-restart', 'reload', 'reload-or-restart', 'enable', 'disable', 'is-active', 'is-enabled', 'is-failed', 'reset-failed', 'cat', 'show', 'edit', 'mask', 'unmask', 'kill'];
+    if (!verbs.includes(verb)) return bad(`Unknown command verb '${verb}'.`);
     if (!units.length) return bad('Too few arguments.');
     const acc = ok();
     for (const u of units) {

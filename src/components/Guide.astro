@@ -1,0 +1,45 @@
+---
+/** One small step at a time. Without JavaScript, every step is shown as a plain list. */
+import { guides } from '../sim/guides';
+interface Props { mission: string }
+const { mission } = Astro.props;
+const g = guides[mission]!;
+---
+<div class="panel coach" data-guide={mission}>
+  <div class="coach__bar needs-js">
+    <p data-at>Step 1 of {g.steps.length}</p>
+    <i class="meter" data-fill-bar></i>
+  </div>
+  {g.steps.map((s, i) => (
+    <div class:list={['coach__page', i === 0 && 'is-now']} data-page>
+      <h3 tabindex="-1">{s.do}</h3>
+      <p>{s.why}</p>
+      <div class="ask">
+        <p class="small">Run this on the practice server</p>
+        <pre tabindex="0" role="group" aria-label="Command">{s.run}</pre>
+        <button class="btn btn--main needs-js" type="button" data-type={s.run}>Type it for me</button>
+      </div>
+      {s.parts && <dl class="parts">{s.parts.map(([p, t]) => <div><dt><code>{p}</code></dt><dd>{t}</dd></div>)}</dl>}
+      {s.file && (
+        <div class="ask">
+          {'from' in s.file
+            ? <Fragment><p class="small">Then change this text in the editor</p><pre class="was" tabindex="0" role="group" aria-label="Old text">{s.file.from}</pre><p class="small">to this</p><pre tabindex="0" role="group" aria-label="New text">{s.file.to}</pre></Fragment>
+            : <Fragment><p class="small">Then put this text in the editor</p><pre tabindex="0" role="group" aria-label="Text for the file">{s.file.text}</pre></Fragment>}
+          <button class="btn needs-js" type="button" data-write={JSON.stringify(s.file)}>Write it for me</button>
+          <p class="small">Press <b>Save file</b> when it is right.</p>
+        </div>
+      )}
+      <p class="say" role="status" data-say></p>
+      <div class="found" data-found>
+        <h4>What the answer means</h4>
+        <p>{s.see}</p>
+        <button class="btn btn--main needs-js" type="button" data-go={i + 2}>{i + 1 === g.steps.length ? 'Go to the recap' : 'Next step'}</button>
+      </div>
+      <div class="row coach__foot needs-js">
+        {i === 0 ? <a class="btn btn--small" href="#learn">Back to the lesson</a> : <button class="btn btn--small" type="button" data-go={i}>Back</button>}
+        <button class="btn btn--small" type="button" data-go={i + 2} data-skip>Skip this step</button>
+      </div>
+    </div>
+  ))}
+</div>
+<script>import '../scripts/guide';</script>

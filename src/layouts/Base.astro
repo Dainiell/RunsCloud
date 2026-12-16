@@ -24,14 +24,14 @@ const current = (href: string) => (at(href) ? (here.replace(/\/$/, '') === href.
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
+    <title>{here === '/' ? title : `${title} | runsCloud`}</title>
     <meta name="description" content={description} />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <script is:inline>
       (() => {
         const h = document.documentElement; let m;
         h.classList.add('js');
-        try { m = localStorage.getItem('runbook:mode:2'); } catch {}
+        try { m = localStorage.getItem('runscloud:mode') ?? localStorage.getItem('runbook:mode:2'); } catch {}
         // Light is calmer for long lessons, so dark is the learner's choice and never a guess.
         h.dataset.mode = m === 'dark' ? 'dark' : 'light';
       })();
@@ -40,7 +40,7 @@ const current = (href: string) => (at(href) ? (here.replace(/\/$/, '') === href.
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header class="side">
-      <a class="mark" href="/"><svg viewBox="0 0 32 32" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="32" height="32" rx="10" fill="var(--color-ink)" /><path d="M9.500 11l5.500 5-5.500 5M17.500 21.500h5" stroke="var(--color-paper-2)" /></svg>Runbook</a>
+      <a class="mark" href="/"><svg viewBox="0 0 32 32" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="32" height="32" rx="10" fill="var(--color-ink)" /><path d="M9.500 11l5.500 5-5.500 5M17.500 21.500h5" stroke="var(--color-paper-2)" /></svg>runsCloud</a>
       <nav class="nav" aria-label="Main">
         {nav.slice(0, 4).map(([href, name, d]) => <a href={href} aria-current={current(href)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d={d} /></svg>{name}</a>)}
         <button class="nav__open" type="button" popovertarget="more"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.500" cy="12" r="1.750" /><circle cx="12" cy="12" r="1.750" /><circle cx="18.500" cy="12" r="1.750" /></svg>More</button>
