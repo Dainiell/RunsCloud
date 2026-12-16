@@ -19,7 +19,7 @@ npm run preview
 | Command | What it checks |
 |---|---|
 | `npm test` | The Linux simulator, every mission solution, and lab data |
-| `npm run e2e` | Pages in Edge: accessibility, phone and desktop, dark and light, and the main tasks. Build first. |
+| `npm run e2e` | Pages in a browser with no window: accessibility, phone and desktop, dark and light, and the main tasks. Build first. Before the first run: `npx playwright install chromium-headless-shell` |
 | `python tests/check_test.py` | The Azure check script, with made-up answers |
 
 ## Where things are

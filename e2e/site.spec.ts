@@ -33,6 +33,8 @@ for (const path of pages)
           document.querySelectorAll('.quiz fieldset').forEach((d) => d.setAttribute('data-ok', 'true'));
           document.querySelectorAll('.coach__page').forEach((d) => d.classList.add('is-now', 'is-done'));
         });
+        // Text moves when the fonts arrive, and axe then reads the colour behind the old place.
+        await page.evaluate(() => document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))));
         const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
         expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target + ' ' + (n.any[0]?.message ?? '')).slice(0, 3).join(' | ')}`)).toEqual([]);
         // overflow-x: clip hides a spill, so measure the elements themselves.
