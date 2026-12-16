@@ -2,6 +2,7 @@
 import '@fontsource-variable/archivo/wdth.css';
 import '@fontsource/atkinson-hyperlegible-mono/400.css';
 import '../styles/app.css';
+import Look from '../components/Look.astro';
 
 interface Props { title: string; description: string }
 const { title, description } = Astro.props;
@@ -32,8 +33,9 @@ const current = (href: string) => (at(href) ? (here.replace(/\/$/, '') === href.
         const h = document.documentElement; let m;
         h.classList.add('js');
         try { m = localStorage.getItem('runscloud:mode') ?? localStorage.getItem('runbook:mode:2'); } catch {}
-        // Light is calmer for long lessons, so dark is the learner's choice and never a guess.
-        h.dataset.mode = m === 'dark' ? 'dark' : 'light';
+        // Light is calmer for long lessons, so dark and auto are the learner's choice and never a guess.
+        h.dataset.look = m === 'dark' || m === 'auto' ? m : 'light';
+        h.dataset.mode = m === 'dark' || (m === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
       })();
     </script>
   </head>
@@ -49,8 +51,8 @@ const current = (href: string) => (at(href) ? (here.replace(/\/$/, '') === href.
         </div>
       </nav>
       <div class="side__tools">
-        <button class="btn needs-js" type="button" data-search aria-keyshortcuts="Control+K">Search</button>
-        <button class="btn needs-js" type="button" data-theme>Dark mode</button>
+        <button class="tool needs-js" type="button" data-search aria-keyshortcuts="Control+K"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.500" /><path d="M16 16l4 4" /></svg><span class="tool__name">Search</span><kbd class="tool__more" aria-hidden="true">Ctrl K</kbd></button>
+        <Look />
       </div>
     </header>
     <slot name="under-bar" />

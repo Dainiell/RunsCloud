@@ -1,19 +1,38 @@
 ---
 import Base from '../../layouts/Base.astro';
+import CourseHead from '../../components/CourseHead.astro';
+import Levels from '../../components/Levels.astro';
+import OpenNext from '../../components/OpenNext.astro';
+import Path from '../../components/Path.astro';
 import Roadmap from '../../components/Roadmap.astro';
 import { labs } from '../../data/labs';
 import { azure } from '../../data/roadmap';
-import { tiers } from '../../data/tiers';
-const next = labs.map((l) => ({ id: `azure/${l.id}`, href: `/azure/${l.id}` }));
+import { tierName, tiers, type TierId } from '../../data/tiers';
+const first = `/azure/${labs[0]!.id}`;
+const group = (l: (typeof labs)[number]) => azure.groups[l.group]!;
+const items = labs.map((l) => ({ id: `azure/${l.id}`, href: `/azure/${l.id}`, name: l.title, where: `${tierName(group(l).tier)}, ${group(l).title}` }));
+const of = (t: TierId) => labs.filter((l) => group(l).tier === t).map((l) => `azure/${l.id}`);
+const about = Object.fromEntries(tiers.map((t) => [t.id, t.who])) as Record<TierId, string>;
 ---
-<Base title="Azure route" description="The Azure route from a safe account to a full production capstone, using the portal, Azure CLI and Terraform.">
+<Base title="Azure course" description="The Azure route from a safe account to a full production capstone, using the portal, Azure CLI and Terraform.">
   <div class="container">
-    <header class="head">
-      <h1>Azure, from beginner to advanced</h1>
-      <p>You build in your own Azure account. Each lab uses the portal first, then the Azure CLI, then Terraform. After that, you plant a fault, repair it and delete everything.</p>
-      <p>The free $200 credit lasts 30 days, so finish the beginner Linux missions before you open an account.</p>
-      <div class="row"><a class="btn btn--main" href={next[0]!.href} data-next={JSON.stringify(next)}>Start Azure</a></div>
-    </header>
-    {tiers.map((t) => <section class="level" data-line={t.id} aria-labelledby={t.id}><div class="level__name"><h2 class="plate" id={t.id}>{t.name}</h2><p>{t.who}</p></div><Roadmap provider={azure} tier={t.id} ready={labs} /></section>)}
+    <CourseHead title="Azure course" start="Start Azure" unit="labs" items={items}>
+      <p>You build real things in your own Azure account. Every step says where to do it and what you should see.</p>
+      <p>The free $200 credit lasts 30 days, so finish the <a href="/linux">beginner Linux tasks</a> before you open an account.</p>
+    </CourseHead>
+    <Path id="how" title="How every lab works" about="Six parts, always in this order. You can stop after any part, as long as you clean up." steps={[
+      { name: 'Learn', what: 'The ticket, three ideas and a quiz', icon: 'file', href: `${first}#overview` },
+      { name: 'Set up', what: 'Get your computer ready', icon: 'gear', href: `${first}#setup` },
+      { name: 'Build', what: 'In the portal, with the CLI, then with Terraform', icon: 'server', href: `${first}#build` },
+      { name: 'Check', what: 'A script on your computer tests your work', icon: 'shield', href: `${first}#verify` },
+      { name: 'Break and fix', what: 'Find a fault, like at work', icon: 'link', href: `${first}#fault` },
+      { name: 'Clean up', what: 'Delete it all, so it stops costing money', icon: 'disk', href: `${first}#teardown` },
+    ]} />
+    <Levels title="Choose a lab" ids={{ beginner: of('beginner'), intermediate: of('intermediate'), advanced: of('advanced') }} about={about}>
+      <Roadmap slot="beginner" provider={azure} tier="beginner" ready={labs} />
+      <Roadmap slot="intermediate" provider={azure} tier="intermediate" ready={labs} />
+      <Roadmap slot="advanced" provider={azure} tier="advanced" ready={labs} />
+    </Levels>
+    <OpenNext />
   </div>
 </Base>

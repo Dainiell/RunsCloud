@@ -18,6 +18,7 @@ const { quiz } = units[Astro.props.id]!;
   </div>
 </form>
 <script>
+  import { cheer } from '../scripts/cheer';
   import { tick } from '../scripts/stage';
   const form = document.querySelector<HTMLFormElement>('[data-check]')!;
   const $ = <T extends HTMLElement>(s: string) => form.querySelector<T>(s)!;
@@ -48,6 +49,7 @@ const { quiz } = units[Astro.props.id]!;
     const on = $('[data-onto]');
     score.scrollIntoView({ block: 'nearest' });
     on.focus({ preventScroll: true });
+    if (good === sets.length) cheer(on);
   });
   form.addEventListener('reset', () => {
     for (const s of sets) {

@@ -8,18 +8,19 @@ const g = guides[mission]!;
 <div class="panel coach" data-guide={mission}>
   <div class="coach__bar needs-js">
     <p data-at>Step 1 of {g.steps.length}</p>
-    <i class="meter" data-fill-bar></i>
+    <span class="segs" aria-hidden="true">{g.steps.map(() => <i></i>)}</span>
   </div>
   {g.steps.map((s, i) => (
     <div class:list={['coach__page', i === 0 && 'is-now']} data-page>
       <h3 tabindex="-1">{s.do}</h3>
       <p>{s.why}</p>
       <div class="ask">
-        <p class="small">Run this on the practice server</p>
+        <h4>Do this</h4>
+        <p class="small">Run this command on the practice server</p>
         <pre tabindex="0" role="group" aria-label="Command">{s.run}</pre>
         <button class="btn btn--main needs-js" type="button" data-type={s.run}>Type it for me</button>
       </div>
-      {s.parts && <dl class="parts">{s.parts.map(([p, t]) => <div><dt><code>{p}</code></dt><dd>{t}</dd></div>)}</dl>}
+      {s.parts && <div class="bits"><h4>What each part means</h4><dl class="parts">{s.parts.map(([p, t]) => <div><dt><code>{p}</code></dt><dd>{t}</dd></div>)}</dl></div>}
       {s.file && (
         <div class="ask">
           {'from' in s.file

@@ -7,22 +7,29 @@ import { missions } from '../sim/missions';
 interface Props { tier: TierId }
 const { tier } = Astro.props;
 const skill = (id: string) => skills.find((s) => s.id === id)!.name;
+const own = modules.filter((x) => x.tier === tier);
+const key = (id: string) => `linux/${id}`;
+const list = (ids: string[]) => ids.map((id) => missions.find((m) => m.id === id)!);
 ---
 <div class="modules">
-  {modules.filter((x) => x.tier === tier).map((x) => (
-    <section class="module" aria-labelledby={x.id}>
-      <div class="module__top"><h3 id={x.id}>{x.title}</h3><p>{x.about}</p><p class="small muted"><span data-count={x.missions.map((id) => `linux/${id}`).join(' ')}>0 of {x.missions.length}</span> done</p></div>
-      <div class="panel">
-        {x.missions.map((id) => missions.find((m) => m.id === id)!).map((m) => (
+  {own.map((x, i) => (
+    <details class="module" data-ids={x.missions.map(key).join(' ')} open={i === 0}>
+      <summary>
+        <span class="ring" data-share={x.missions.map(key).join(' ')}><b>{i + 1}</b></span>
+        <div class="module__top"><h3 id={x.id}>{x.title}</h3><p>{x.about}</p></div>
+        <span class="module__count"><span><span data-count={x.missions.map(key).join(' ')}>0 of {x.missions.length}</span> done</span><span class="small">{list(x.missions).reduce((n, m) => n + m.minutes, 0)} min</span></span>
+      </summary>
+      <div>
+        {list(x.missions).map((m) => (
           <a class="work" href={`/linux/${m.id}`}>
             <span class="num">{missions.indexOf(m) + 1}</span>
             <b>{m.title}</b>
             <span class="skills">{m.skills.filter((s) => s !== 'linux').map(skill).slice(0, 2).join(', ')}</span>
             <span class="time">{m.minutes} min</span>
-            <span class="state state--ready" data-state-of={`linux/${m.id}`}>Open</span>
+            <span class="state state--ready" data-state-of={key(m.id)}>Open</span>
           </a>
         ))}
       </div>
-    </section>
+    </details>
   ))}
 </div>

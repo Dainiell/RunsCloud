@@ -67,6 +67,6 @@ The look is soft and quiet, so long reading stays comfortable. Colours are in `s
 - The page is warm off-white and tiles are a little lighter. Nothing is pure black or pure white.
 - Green does the main thing on a page and marks finished work. Grey buttons do everything else. Red means broken.
 - A level has one light tint: blue for Beginner, amber for Intermediate, purple for Advanced. Put `data-line="beginner"` on an element and everything inside uses it. The level name is always written too.
-- Light mode is the default. Dark mode is a choice, and it is charcoal with dimmed text.
+- Light mode is the default. Dark and Auto are choices in the Appearance window. Dark is charcoal with dimmed text.
 - The streak, the calendar and the skill bars come from finished work in this browser. Nothing is made up.
 - Type is Archivo, set wide for page titles. Commands use Atkinson Hyperlegible Mono.

@@ -1,0 +1,22 @@
+---
+/**
+ * One level at a time. Fill the slots beginner, intermediate and advanced.
+ * The level and the module that the learner needs next are opened before the first paint.
+ */
+import { tiers, type TierId } from '../data/tiers';
+interface Props { title: string; about: Record<TierId, string>; ids: Record<TierId, string[]>; none?: string }
+const { title, about, ids, none = 'Planned' } = Astro.props;
+const note = (id: TierId) => (ids[id].length ? `0 of ${ids[id].length}` : none);
+---
+<section class="course" aria-labelledby="course">
+  <h2 id="course">{title}</h2>
+  <div class="tabs levels needs-js" role="tablist" aria-label="Levels" data-levels>
+    {tiers.map((t, i) => <button type="button" role="tab" id={`tab-${t.id}`} aria-controls={t.id} aria-selected={i === 0 ? 'true' : 'false'} data-tab={t.id} data-line={t.id} data-ids={ids[t.id].join(' ')}>{t.name}<span class="small" data-count={ids[t.id].length ? ids[t.id].join(' ') : undefined}>{note(t.id)}</span></button>)}
+  </div>
+  {tiers.map((t) => (
+    <div class="pane" role="tabpanel" id={t.id} aria-labelledby={`tab-${t.id}`} data-line={t.id}>
+      <div class="pane__top"><h3>{t.name}</h3><p>{about[t.id]}</p></div>
+      {t.id === 'beginner' ? <slot name="beginner" /> : t.id === 'intermediate' ? <slot name="intermediate" /> : <slot name="advanced" />}
+    </div>
+  ))}
+</section>

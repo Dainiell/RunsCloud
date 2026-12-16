@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import OpenNext from '../../components/OpenNext.astro';
 import Missions from '../../components/Missions.astro';
 import Roadmap from '../../components/Roadmap.astro';
 import { labs } from '../../data/labs';
@@ -46,5 +47,6 @@ const { linux, cloud, planned, items } = level(tier.id);
       <ul>{tier.ready.map((r) => <li>{r}</li>)}</ul>
       {next && <div class="row"><a class="btn" href={`/levels/${next.id}`}>Go to {next.name}</a></div>}
     </section>
+    <OpenNext />
   </div>
 </Base>

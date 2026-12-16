@@ -1,0 +1,31 @@
+---
+/** Light, Auto or Dark, each shown as a small picture of the site. The choice is stored by the site script. */
+const looks = [['light', 'Light'], ['auto', 'Auto'], ['dark', 'Dark']] as const;
+---
+<button class="tool needs-js" type="button" popovertarget="look" data-look-open>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" /></svg>
+  <span class="tool__name">Appearance</span><span class="tool__more" data-look-now>Light</span>
+</button>
+<div class="look" id="look" popover>
+  <fieldset>
+    <legend>Appearance</legend>
+    <div class="look__row">
+      {looks.map(([id, name]) => (
+        <label class="look__one">
+          <input type="radio" name="look" value={id} checked={id === 'light'} />
+          <svg viewBox="0 0 88 60" aria-hidden="true">
+            {(id === 'auto' ? ['light', 'dark'] : [id]).map((side, n) => (
+              <g class={`look__${side}`} clip-path={n ? 'url(#look-half)' : undefined}>
+                <rect class="look__page" width="88" height="60" /><rect class="look__tile" x="6" y="8" width="18" height="5" rx="2.5" /><rect class="look__line" x="6" y="18" width="14" height="3" rx="1.5" /><rect class="look__line" x="6" y="25" width="16" height="3" rx="1.5" /><rect class="look__line" x="6" y="32" width="12" height="3" rx="1.5" />
+                <rect class="look__tile" x="30" y="8" width="52" height="44" rx="5" /><rect class="look__ink" x="36" y="15" width="30" height="4" rx="2" /><rect class="look__line" x="36" y="24" width="40" height="3" rx="1.5" /><rect class="look__line" x="36" y="30" width="34" height="3" rx="1.5" /><rect class="look__go" x="36" y="39" width="20" height="7" rx="3.5" />
+              </g>
+            ))}
+            {id === 'auto' && <clipPath id="look-half"><path d="M52 0H88V60H36z" /></clipPath>}
+          </svg>
+          <span>{name}</span>
+        </label>
+      ))}
+    </div>
+  </fieldset>
+  <p class="small muted">Auto follows the setting of your device.</p>
+</div>

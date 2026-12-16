@@ -1,16 +1,82 @@
 ---
 import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import Levels from '../components/Levels.astro';
+import OpenNext from '../components/OpenNext.astro';
 import Roadmap from '../components/Roadmap.astro';
+import { labs } from '../data/labs';
 import { awsTrack } from '../data/roadmap';
-import { tiers } from '../data/tiers';
+import { tiers, type TierId } from '../data/tiers';
+import { twins, twinSource } from '../data/twins';
+import { missions } from '../sim/missions';
+const about = Object.fromEntries(tiers.map((t) => [t.id, t.who])) as Record<TierId, string>;
+const linux = missions.filter((m) => m.tier === 'beginner').map((m) => `linux/${m.id}`);
+const azure = labs.map((l) => `azure/${l.id}`);
+const planned = awsTrack.groups.reduce((n, g) => n + g.labs.length, 0);
 ---
-<Base title="AWS route" description="The planned AWS route, with the same job tasks as the Azure track.">
+<Base title="AWS course" description="Get ready for AWS: what to do first, the AWS name for every Azure service you know, and the planned labs.">
   <div class="container">
     <header class="head">
-      <h1>AWS, the same job on another cloud</h1>
-      <p>No AWS lab is ready yet. They follow after the Azure labs pass in a real account. Linux, Git, Terraform and Kubernetes carry over, so you keep most of what you learn on Azure.</p>
-      <div class="row"><a class="btn btn--main" href="/azure">Start with Azure</a></div>
+      <h1>AWS course</h1>
+      <p>The AWS labs are not ready yet. {planned} are planned, and they follow after the Azure labs pass in a real account. You can prepare today, because the job is the same on both clouds.</p>
     </header>
-    {tiers.map((t) => <section class="level" data-line={t.id} aria-labelledby={t.id}><div class="level__name"><h2 class="plate" id={t.id}>{t.name}</h2><p>{t.who}</p></div><Roadmap provider={awsTrack} tier={t.id} /></section>)}
+    <section class="path" aria-labelledby="first">
+      <h2 id="first">Do this first</h2>
+      <p class="muted">The Linux, Git and Terraform that you learn here are used on AWS too.</p>
+      <ol class="plain" style="--n: 3">
+        <li><a class="path__go" href="/linux"><span class="ring" data-share={linux.join(' ')}><b>1</b></span><b>Beginner Linux tasks</b><span><span data-count={linux.join(' ')}>0 of {linux.length}</span> done, in this browser</span></a></li>
+        <li><a class="path__go" href="/azure"><span class="ring" data-share={azure.join(' ')}><b>2</b></span><b>The Azure labs</b><span><span data-count={azure.join(' ')}>0 of {azure.length}</span> done, in your own account</span></a></li>
+        <li><a class="path__go" href="#names"><span class="ring"><b>3</b></span><b>Learn the AWS names</b><span>The cards on this page</span></a></li>
+      </ol>
+    </section>
+    <section class="course" aria-labelledby="names">
+      <h2 id="names">You know it in Azure. What is it called in AWS?</h2>
+      <p>Say the AWS name first, then turn the card. The services do the same job, but they are not equal in every detail.</p>
+      <ul class="plain twins">
+        {twins.map((t) => (
+          <li><button class="twin" type="button" aria-expanded="true" data-twin>
+            <Icon name={t.icon} />
+            <span class="twin__job">{t.job}</span>
+            <span class="twin__name"><span class="small">Azure</span><b>{t.azure}</b></span>
+            <span class="twin__name twin__aws"><span class="small">AWS</span><b data-aws>{t.aws}</b></span>
+          </button></li>
+        ))}
+      </ul>
+      <div class="row needs-js"><button class="btn" type="button" data-twins>Show all AWS names</button><span class="muted" role="status" data-twins-count></span></div>
+      <p class="small muted">Source: <a href={twinSource.url}>{twinSource.title}</a>, Microsoft Learn. Checked on 16 December 2026.</p>
+    </section>
+    <Levels title="Planned AWS labs" ids={{ beginner: [], intermediate: [], advanced: [] }} about={about}>
+      <Roadmap slot="beginner" provider={awsTrack} tier="beginner" />
+      <Roadmap slot="intermediate" provider={awsTrack} tier="intermediate" />
+      <Roadmap slot="advanced" provider={awsTrack} tier="advanced" />
+    </Levels>
+    <OpenNext />
   </div>
 </Base>
+<script>
+  const cards = [...document.querySelectorAll<HTMLButtonElement>('[data-twin]')];
+  const names = cards.map((c) => c.querySelector('[data-aws]')!.textContent!);
+  const all = document.querySelector<HTMLButtonElement>('[data-twins]')!;
+  const count = document.querySelector('[data-twins-count]')!;
+  const turn = (i: number, open: boolean) => {
+    cards[i]!.setAttribute('aria-expanded', String(open));
+    cards[i]!.querySelector('[data-aws]')!.textContent = open ? names[i]! : 'Turn the card';
+  };
+  const tell = () => {
+    const n = cards.filter((c) => c.getAttribute('aria-expanded') === 'true').length;
+    count.textContent = n ? `${n} of ${cards.length} turned` : '';
+    all.textContent = n === cards.length ? 'Hide the AWS names' : 'Show all AWS names';
+  };
+  cards.forEach((c, i) => {
+    turn(i, false);
+    c.addEventListener('click', () => {
+      turn(i, c.getAttribute('aria-expanded') !== 'true');
+      tell();
+    });
+  });
+  all.addEventListener('click', () => {
+    const open = cards.some((c) => c.getAttribute('aria-expanded') !== 'true');
+    cards.forEach((_, i) => turn(i, open));
+    tell();
+  });
+</script>

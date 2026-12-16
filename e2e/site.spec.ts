@@ -1,6 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { guides } from '../src/sim/guides';
+import { modules } from '../src/data/courses';
+
+const guideOrder = modules.flatMap((m) => m.missions);
 
 const pages = ['/', '/roadmap', '/roadmap/linux', '/roadmap/incidents', '/levels/beginner', '/levels/intermediate', '/levels/advanced', '/linux', '/linux/broken-service', '/linux/night-incident', '/linux/git-first-change', '/commands', '/commands/chmod', '/commands/lsof', '/commands/git-revert', '/azure', '/azure/account-safety', '/azure/private-storage', '/azure/linux-web-server', '/aws', '/skills', '/start', '/status'];
 const type = async (page: Page, line: string) => {
@@ -19,6 +22,8 @@ for (const path of pages)
   for (const mode of ['dark', 'light'] as const)
     for (const width of [375, 1280])
       test(`${path} is accessible and fits, ${mode} ${width}px`, async ({ page }) => {
+        // Colours are measured at rest.
+        await page.emulateMedia({ reducedMotion: 'reduce' });
         await page.addInitScript((m) => localStorage.setItem('runscloud:mode', m), mode);
         await page.setViewportSize({ width, height: 800 });
         await page.goto(path);
@@ -278,7 +283,7 @@ test('lab progress is kept, and all parts finish the lab', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'CLI' })).toHaveAttribute('aria-selected', 'true');
   for (const tab of ['Portal', 'CLI', 'Terraform']) {
     await page.getByRole('tab', { name: tab }).click();
-    await page.getByRole('tabpanel').getByRole('checkbox').check();
+    await page.getByRole('tabpanel').getByRole('checkbox', { name: 'I finished the' }).check();
   }
   for (const box of await page.locator('input[data-step]:visible').all()) await box.check();
   await page.getByRole('link', { name: 'Go to the recap' }).click();
@@ -359,4 +364,96 @@ test('pages load fast and do not jump', async ({ page }) => {
     expect(v.lcp).toBeLessThan(2500);
     expect(v.cls).toBeLessThan(0.1);
   }
+});
+
+test('the appearance picker offers light, auto and dark, and remembers the choice', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  const html = page.locator('html');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/linux');
+  await expect(html).toHaveAttribute('data-mode', 'light');
+  await page.getByRole('button', { name: 'Appearance' }).click();
+  await page.getByRole('radio', { name: 'Dark' }).check();
+  await expect(html).toHaveAttribute('data-mode', 'dark');
+  await page.reload();
+  await expect(html).toHaveAttribute('data-mode', 'dark');
+  await page.getByRole('button', { name: 'Appearance' }).click();
+  await page.getByRole('radio', { name: 'Light' }).check();
+  await expect(html).toHaveAttribute('data-mode', 'light');
+  // The arrow keys move between the choices, and Auto follows the device.
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: 'Auto' })).toBeChecked();
+  await expect(html).toHaveAttribute('data-mode', 'dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(html).toHaveAttribute('data-mode', 'light');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('radio', { name: 'Auto' })).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+for (const width of [375, 1280])
+  for (const mode of ['light', 'dark'] as const)
+    test(`the open appearance picker is accessible, ${mode} ${width}px`, async ({ page }) => {
+      await page.addInitScript((m) => localStorage.setItem('runscloud:mode', m), mode);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/skills');
+      await page.getByRole('button', { name: 'Appearance' }).click();
+      const box = (await page.locator('#look').boundingBox())!;
+      expect(box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= 800).toBe(true);
+      await page.evaluate(() => document.fonts.ready);
+      expect((await new AxeBuilder({ page }).include('#look').analyze()).violations.map((v) => v.id)).toEqual([]);
+    });
+
+test('a course opens at the level and module to continue with', async ({ page }) => {
+  await page.goto('/linux');
+  await expect(page.getByRole('tab', { name: 'Beginner' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.is-next .state')).toHaveText('Start here');
+  await page.getByRole('tab', { name: 'Advanced' }).click();
+  await expect(page.locator('#advanced')).toBeVisible();
+  await expect(page.locator('#beginner')).toBeHidden();
+  const beginner = guideOrder.slice(0, 19).map((id) => [`linux/${id}`, new Date().toISOString()]);
+  await page.evaluate((done) => localStorage.setItem('runscloud:progress:1', JSON.stringify({ done: Object.fromEntries(done), steps: {}, path: null })), beginner);
+  await page.goto('/linux');
+  await expect(page.getByRole('tab', { name: 'Intermediate' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#intermediate .module[open]')).toHaveCount(1);
+  await expect(page.locator('#intermediate .is-next')).toContainText('Next');
+  await expect(page.locator('.hero__now')).toContainText('19 of 35');
+  await expect(page.getByRole('link', { name: 'Continue', exact: true })).toHaveAttribute('href', `/linux/${guideOrder[19]}`);
+  // A link to one module opens it, wherever the learner is.
+  await page.goto('/linux#git');
+  await expect(page.locator('#git')).toBeInViewport();
+  await page.goto('/status');
+  await page.goto('/linux#on-call');
+  await expect(page.locator('#on-call')).toBeInViewport();
+});
+
+test('the AWS cards hide the name until they are turned', async ({ page }) => {
+  await page.goto('/aws');
+  const card = page.locator('[data-twin]').first();
+  await expect(card).not.toContainText('Virtual Private Cloud');
+  await card.click();
+  await expect(card).toContainText('Virtual Private Cloud');
+  await page.getByRole('button', { name: 'Show all AWS names' }).click();
+  await expect(page.getByText('Amazon EC2')).toBeVisible();
+  await page.getByRole('button', { name: 'Hide the AWS names' }).click();
+  await expect(page.getByText('Amazon EC2')).toHaveCount(0);
+});
+
+test('the small ticks in a portal step are kept, and every lab step says where to work', async ({ page }) => {
+  await page.goto('/azure/private-storage?with=portal#build');
+  for (const step of await page.locator('.lab-step').all()) await expect(step.locator('.where')).toHaveCount(1);
+  const first = page.locator('input[data-do]').first();
+  await first.check();
+  await page.reload();
+  await expect(first).toBeChecked();
+  await expect(page.locator('[data-lab-now]')).toHaveText('0 of 7 parts done');
+});
+
+test('a typed command is complete when the learner presses Run at once', async ({ page }) => {
+  await page.goto('/linux/broken-service#practice');
+  await page.locator('.coach__page.is-now [data-type]').click();
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(page.locator('.term__log .in').last()).toContainText('systemctl status checkout-api');
 });

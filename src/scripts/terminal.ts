@@ -4,6 +4,7 @@ import { Incomplete, Shell } from '../sim/shell';
 import { tip, type Ran } from '../sim/coach';
 import type { FileWork } from '../sim/guides';
 import type { Checked } from './guide';
+import { still } from './cheer';
 import { finish } from './progress';
 
 type Step = { run: string } | { save: string; path: string; user: string };
@@ -28,6 +29,28 @@ function attach(root: HTMLElement): void {
   let at = 0;
   let editing: { path: string; user: string } | null = null;
 
+  // "Type it for me" types the command, so the learner sees it being written. Any key finishes it at once.
+  let typing = 0;
+  let goal = '';
+  const stop = (keep = true) => {
+    if (!typing) return;
+    clearInterval(typing);
+    typing = 0;
+    if (keep) input.value = goal;
+  };
+  const type = (line: string) => {
+    stop(false);
+    if (still()) return void (input.value = line);
+    goal = line;
+    input.value = '';
+    let n = 0;
+    const by = Math.ceil(line.length / 28);
+    typing = window.setInterval(() => {
+      n += by;
+      input.value = line.slice(0, n);
+      if (n >= line.length) stop();
+    }, 18);
+  };
   const boot = () => {
     const m = new Machine();
     mission.setup(m);
@@ -122,6 +145,7 @@ function attach(root: HTMLElement): void {
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
+    stop();
     const line = input.value;
     input.value = '';
     const ran = submit(line);
@@ -131,6 +155,7 @@ function attach(root: HTMLElement): void {
   });
   // A single-line field drops line breaks, so a pasted script is entered line by line.
   input.addEventListener('paste', (e) => {
+    stop();
     const pasted = e.clipboardData?.getData('text').replace(/\r/g, '') ?? '';
     if (!pasted.includes('\n')) return;
     e.preventDefault();
@@ -144,6 +169,7 @@ function attach(root: HTMLElement): void {
     if (!editing) refresh();
   });
   input.addEventListener('keydown', (e) => {
+    stop();
     if (e.key === 'Tab' && !e.shiftKey && input.value) {
       e.preventDefault();
       const options = sh.complete(input.value);
@@ -192,6 +218,7 @@ function attach(root: HTMLElement): void {
   });
   q('[data-close]').addEventListener('click', closeEditor);
   q('[data-reset]').addEventListener('click', () => {
+    stop(false);
     boot();
     remember();
     log.innerHTML = intro;
@@ -207,7 +234,7 @@ function attach(root: HTMLElement): void {
     if (!b) return;
     if (b.dataset['type'] !== undefined) {
       if (editing) closeEditor();
-      input.value = b.dataset['type'];
+      type(b.dataset['type']);
       input.focus({ preventScroll: true });
     } else if (editing) {
       const f = JSON.parse(b.dataset['write']!) as FileWork;

@@ -1,0 +1,22 @@
+---
+/** The top of a course: what it is, the one button to press, and how far you are. */
+interface Props { title: string; start: string; unit: string; items: { id: string; href: string; name: string; where: string }[] }
+const { title, start, unit, items } = Astro.props;
+const ids = items.map((i) => i.id).join(' ');
+---
+<header class="hero" data-next-box>
+  <div class="hero__say">
+    <h1>{title}</h1>
+    <slot />
+    <div class="row"><a class="btn btn--main" href={items[0]!.href} data-next={JSON.stringify(items)}>{start}</a></div>
+  </div>
+  <section class="tile hero__now" aria-label="Your progress">
+    <span class="ring ring--big" data-share={ids}><b data-percent={ids}>0%</b></span>
+    <div>
+      <p><b><span data-count={ids}>0 of {items.length}</span> {unit} done</b></p>
+      <p class="small muted">Up next</p>
+      <p data-next-name>{items[0]!.name}</p>
+      <p class="small muted" data-next-where>{items[0]!.where}</p>
+    </div>
+  </section>
+</header>

@@ -2,25 +2,32 @@
 import type { Provider } from '../data/roadmap';
 import type { TierId } from '../data/tiers';
 interface Ready { id: string; group: number; title: string; summary: string; minutes: number; cost: { short: string } }
-/** One level of a provider. Put it under an h2. */
+/** One level of a provider, in modules. Ready labs stand out, planned ones stay quiet. */
 interface Props { provider: Provider; tier: TierId; ready?: Ready[] }
 const { provider, tier, ready = [] } = Astro.props;
+const own = provider.groups.map((group, n) => ({ group, n, labs: ready.filter((l) => l.group === n) })).filter((x) => x.group.tier === tier);
+const key = (l: Ready) => `${provider.id}/${l.id}`;
 ---
-<div class="groups">
-  {provider.groups.map((group, n) => group.tier === tier && (
-    <section class="group" aria-labelledby={`${provider.id}-${n}`}>
-      <div><h3 id={`${provider.id}-${n}`}>{group.title}</h3><p class="muted small">{group.goal}</p></div>
-      <div class="panel">
-        {ready.filter((l) => l.group === n).map((l) => (
-          <a class="work" href={`/${provider.id}/${l.id}`}>
-            <b>{l.title}</b><span class="state state--ready" data-state-of={`${provider.id}/${l.id}`}>Open</span>
-            <p>{l.summary} {l.minutes} minutes, {l.cost.short.toLowerCase()}.</p>
+<div class="modules">
+  {own.map(({ group, n, labs }, i) => (
+    <details class="module" data-ids={labs.map(key).join(' ')} open={i === 0}>
+      <summary>
+        <span class:list={['ring', !labs.length && 'ring--later']} data-share={labs.map(key).join(' ') || undefined}><b>{i + 1}</b></span>
+        <div class="module__top"><h3 id={`${provider.id}-${n}`}>{group.title}</h3><p>{group.goal}</p></div>
+        <span class="module__count">{labs.length ? <span><span data-count={labs.map(key).join(' ')}>0 of {labs.length}</span> done</span> : 'Not ready yet'}{group.labs.length > 0 && <span class="small">{group.labs.length} planned</span>}</span>
+      </summary>
+      <div>
+        {labs.map((l) => (
+          <a class="work work--lab" href={`/${provider.id}/${l.id}`}>
+            <b>{l.title}</b><span class="state state--ready" data-state-of={key(l)}>Open</span>
+            <p>{l.summary}</p>
+            <p class="chips"><span>{l.minutes} minutes</span><span>Cost: {l.cost.short}</span><span>Portal, CLI and Terraform</span></p>
           </a>
         ))}
         {group.labs.map((l) => (
-          <div class="work"><b>{l.title}</b><span class="state">Planned</span><p>{l.task} <a href={l.source} aria-label={`Official guide for: ${l.title}`}>Official guide</a></p></div>
+          <div class="work work--later"><b>{l.title}</b><span class="state">Planned</span><p>{l.task} <a href={l.source} aria-label={`Official guide for: ${l.title}`}>Official guide</a></p></div>
         ))}
       </div>
-    </section>
+    </details>
   ))}
 </div>

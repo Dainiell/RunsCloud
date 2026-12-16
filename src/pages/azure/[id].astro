@@ -82,29 +82,33 @@ const tested = lab.status === 'tested';
     <div class="part part--full" id="practice" data-stage="practice">
       <h2 class="visually-hidden" tabindex="-1">Practice</h2>
       <div class="tile lab__plan">
-        <p>Work from top to bottom: set up, build, check, break and fix, clean up. Each step says what you should see.</p>
+        <div class="stack">
+          <p><b data-lab-now>0 of 7 parts done</b></p>
+          <i class="meter" data-lab-bar></i>
+          <p>Work from top to bottom. Every step has the same three things: where to do it, what to do, and what you should see.</p>
+        </div>
         <div class="row needs-js"><button class="btn btn--main" type="button" data-resume>Start the first step</button></div>
       </div>
     <div class="lab">
-      <nav class="lab__nav" aria-label="Parts of the practice"><ul class="plain">{nav.map(([id, name, needs]) => <li><a href={`#${id}`} data-needs={needs}>{name}</a></li>)}</ul></nav>
+      <nav class="lab__nav scroll" aria-label="Parts of the practice"><ul class="plain">{nav.map(([id, name, needs], i) => <li><a class="lab__go" href={`#${id}`} data-needs={needs}><span class="num">{i + 1}</span><span>{name}</span></a></li>)}</ul></nav>
       <div>
         <section id="setup" aria-labelledby="h-setup">
           <h2 id="h-setup">Set up your computer</h2>
           <p>You do this lab in your own Azure account, not on this site. The portal steps happen in your browser. Every command on this page goes into a Bash window on your computer.</p>
           <div class="steps" data-part="setup">
-            <LabStep part="setup" n={1} of={4} title="Open a Bash window" see="A window with a line that ends in $. You type after that sign.">
+            <LabStep part="setup" n={1} of={4} title="Open a Bash window" where="computer" see="A window with a line that ends in $. You type after that sign.">
               <p><b>Windows:</b> open Ubuntu from the Start menu. If you do not have it, open PowerShell as administrator, run the command below, and restart your computer. <a href="https://learn.microsoft.com/en-us/windows/wsl/install">Microsoft’s guide for this step</a>.</p>
               <Code code="wsl --install" label="Windows only, in PowerShell" />
               <p><b>Mac:</b> open the app called Terminal.</p>
             </LabStep>
-            <LabStep part="setup" n={2} of={4} title="Check that the three tools are there" see="A version number from each one. If you see command not found, install that tool from its official page, then try again.">
+            <LabStep part="setup" n={2} of={4} title="Check that the three tools are there" where="computer" see="A version number from each one. If you see command not found, install that tool from its official page, then try again.">
               <Code code={'az version\npython3 --version\nterraform version'} label="Check the tools" />
               <ul><li><a href="https://learn.microsoft.com/en-us/cli/azure/install-azure-cli">Install the Azure CLI</a> (choose Linux if you use Ubuntu on Windows)</li><li><a href="https://developer.hashicorp.com/terraform/install">Install Terraform</a> (choose Linux if you use Ubuntu on Windows)</li></ul>
             </LabStep>
-            <LabStep part="setup" n={3} of={4} title="Make a folder for this lab" see={`The line now ends in runscloud/${lab.id}$. Do all the work of this lab in this folder.`}>
+            <LabStep part="setup" n={3} of={4} title="Make a folder for this lab" where="computer" see={`The line now ends in runscloud/${lab.id}$. Do all the work of this lab in this folder.`}>
               <Code code={`mkdir -p ~/runscloud/${lab.id}\ncd ~/runscloud/${lab.id}`} label="Make the folder" />
             </LabStep>
-            <LabStep part="setup" n={4} of={4} title="Put the lab files into that folder" see={`ls shows ${['check.py', ...lab.needs].join(' and ')}.`}>
+            <LabStep part="setup" n={4} of={4} title="Put the lab files into that folder" where="computer" see={`ls shows ${['check.py', ...lab.needs].join(' and ')}.`}>
               <p>Download the files. Your browser puts them in Downloads. Then copy them. On Windows, replace YOUR-NAME with the name of your Windows folder.</p>
               <div class="row"><a class="btn" href="/labs/check.py" download>Download check.py</a>{lab.needs.map((f) => <a class="btn" href={`/labs/${lab.id}/${f}`} download>Download {f}</a>)}</div>
               <Code code={`cp ${['check.py', ...lab.needs].map((f) => `"/mnt/c/Users/YOUR-NAME/Downloads/${f}"`).join(' ')} .\nls`} label="Windows" />
@@ -126,7 +130,7 @@ const tested = lab.status === 'tested';
           </div>
           <div role="tabpanel" id="pass-0" aria-labelledby="tab-0" class="pass">
             <p>Work in your browser. Keep this page open next to the Azure portal.</p>
-            <div class="steps" data-part="console">{lab.console.map((s, n) => <LabStep part="console" n={n + 1} of={lab.console.length} title={s.title} see={s.see}><ol>{s.steps.map((x) => <li>{x}</li>)}</ol></LabStep>)}</div>
+            <div class="steps" data-part="console">{lab.console.map((s, n) => <LabStep part="console" n={n + 1} of={lab.console.length} title={s.title} where="browser" see={s.see}><ol class="plain todo">{s.steps.map((x, k) => <li><label class="check"><input class="needs-js" type="checkbox" data-do={`console-${n + 1}-${k + 1}`} /><span>{x}</span></label></li>)}</ol></LabStep>)}</div>
             <label class="check"><input type="checkbox" data-step="console" />I finished the portal pass</label>
           </div>
           <div role="tabpanel" id="pass-1" aria-labelledby="tab-1" class="pass">

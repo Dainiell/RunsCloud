@@ -1,3 +1,4 @@
+import { cheer, still } from './cheer';
 import { load, paint, save } from './progress';
 import { reveal } from './stage';
 
@@ -5,21 +6,47 @@ const $ = <T extends Element>(s: string, r: ParentNode = document) => r.querySel
 const all = <T extends Element>(s: string, r: ParentNode = document) => [...r.querySelectorAll<T>(s)];
 paint();
 
-// Colour mode
+// Appearance: light, dark, or the same as the device
 const html = document.documentElement;
-const theme = $<HTMLButtonElement>('[data-theme]')!;
-const name = () => (theme.textContent = html.dataset['mode'] === 'dark' ? 'Light mode' : 'Dark mode');
-name();
-theme.addEventListener('click', () => {
-  const mode = html.dataset['mode'] === 'dark' ? 'light' : 'dark';
-  html.dataset['mode'] = mode;
-  try {
-    localStorage.setItem('runscloud:mode', mode);
-  } catch {
-    /* The choice lasts until the page closes. */
-  }
-  name();
-});
+const device = matchMedia('(prefers-color-scheme: dark)');
+const looks = all<HTMLInputElement>('input[name="look"]');
+const tell = () => {
+  const look = html.dataset['look'] ?? 'light';
+  for (const i of looks) i.checked = i.value === look;
+  $('[data-look-now]')!.textContent = looks.find((i) => i.checked)!.nextElementSibling!.nextElementSibling!.textContent;
+};
+const wear = () => {
+  const look = html.dataset['look'];
+  html.dataset['mode'] = look === 'dark' || (look === 'auto' && device.matches) ? 'dark' : 'light';
+};
+let swap: ViewTransition | undefined;
+tell();
+device.addEventListener('change', wear);
+for (const i of looks)
+  i.addEventListener('change', () => {
+    const was = html.dataset['mode'];
+    html.dataset['look'] = i.value;
+    try {
+      localStorage.setItem('runscloud:mode', i.value);
+    } catch {
+      /* The choice lasts until the page closes. */
+    }
+    tell();
+    const will = i.value === 'dark' || (i.value === 'auto' && device.matches) ? 'dark' : 'light';
+    if (will === was || still() || !document.startViewTransition) return wear();
+    // The new colours grow out of the card that was chosen.
+    const r = i.closest('label')!.getBoundingClientRect();
+    const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
+    html.dataset['swap'] = '';
+    const t = (swap = document.startViewTransition(wear));
+    t.ready
+      .then(() => html.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px at ${x}px ${y}px)`] }, { duration: 480, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', pseudoElement: '::view-transition-new(root)' }))
+      .catch(() => {});
+    t.finished.catch(() => {}).finally(() => {
+      // A newer choice may be playing already. It removes the mark itself.
+      if (t === swap) delete html.dataset['swap'];
+    });
+  });
 
 // Copy buttons
 for (const b of all<HTMLButtonElement>('[data-copy]'))
@@ -28,11 +55,15 @@ for (const b of all<HTMLButtonElement>('[data-copy]'))
     try {
       await navigator.clipboard.writeText(code.textContent ?? '');
       b.textContent = 'Copied';
+      b.classList.add('is-copied');
     } catch {
       b.textContent = 'Selected';
       getSelection()?.selectAllChildren(code);
     }
-    setTimeout(() => (b.textContent = 'Copy'), 2000);
+    setTimeout(() => {
+      b.textContent = 'Copy';
+      b.classList.remove('is-copied');
+    }, 2000);
   });
 
 // Hints appear one at a time
@@ -65,7 +96,8 @@ for (const list of all<HTMLElement>('[role="tablist"]')) {
     history.replaceState(null, '', u);
   };
   const want = new URLSearchParams(location.search).get('with');
-  pick(tabs.find((t) => t.dataset['tab'] === want) ?? tabs[0]!);
+  // The page may have chosen a tab already, for example the level to continue with.
+  pick((list.hasAttribute('data-levels') ? undefined : tabs.find((t) => t.dataset['tab'] === want)) ?? tabs.find((t) => t.getAttribute('aria-selected') === 'true') ?? tabs[0]!);
   tabs.forEach((t, i) => {
     t.addEventListener('click', () => go(t));
     t.addEventListener('keydown', (e) => {
@@ -85,6 +117,8 @@ if (lab) {
   const id = lab.dataset['lab']!;
   const boxes = all<HTMLInputElement>('input[data-step]', lab);
   const left = $('[data-lab-left]', lab)!;
+  const now = $('[data-lab-now]', lab)!;
+  const bar = $<HTMLElement>('[data-lab-bar]', lab)!;
   const subs = all<HTMLDetailsElement>('[data-sub]', lab);
   const doneSubs = new Set<string>();
   const name = (s: HTMLElement) => s.dataset['sub']!;
@@ -101,6 +135,8 @@ if (lab) {
     }
     const ticked = boxes.filter((b) => b.checked).length;
     const some = doneSubs.size + ticked > 0;
+    now.textContent = `${ticked} of ${boxes.length} parts done`;
+    bar.style.setProperty('--share', `${(100 * ticked) / boxes.length}%`);
     resume.textContent = some ? 'Continue where you stopped' : 'Start the first step';
     for (const a of all<HTMLElement>('[data-needs]', lab)) a.dataset['ok'] = String(a.dataset['needs']!.split(' ').every((s) => !open.has(s)));
     left.textContent = ticked < boxes.length ? `${ticked} of ${boxes.length} parts done.` : 'Every part is done. This lab counts as finished.';
@@ -110,12 +146,14 @@ if (lab) {
     b.checked = had.has(b.dataset['step']!);
     b.addEventListener('change', () => {
       const p = load();
+      const before = !!p.done[`azure/${id}`];
       const ticked = boxes.filter((x) => x.checked).map((x) => x.dataset['step']!);
       p.steps[id] = [...ticked, ...doneSubs];
       if (ticked.length === boxes.length) p.done[`azure/${id}`] ??= new Date().toISOString();
       else delete p.done[`azure/${id}`];
       const kept = save(p);
       show();
+      if (ticked.length === boxes.length && !before) cheer(b);
       if (!kept) left.textContent = 'Your browser blocked storage, so this progress is lost when you close the page.';
     });
   }
@@ -139,6 +177,26 @@ if (lab) {
     const own = subs.filter((s) => s.parentElement === list);
     openOnly(own.find((s) => !doneSubs.has(name(s))), own);
   }
+  // Small ticks for the clicks inside a portal step, so nobody loses the place between two windows.
+  const small = all<HTMLInputElement>('input[data-do]', lab);
+  const was = new Set(load().steps[`do/${id}`] ?? []);
+  for (const i of small) {
+    i.checked = was.has(i.dataset['do']!);
+    i.addEventListener('change', () => {
+      const p = load();
+      p.steps[`do/${id}`] = small.filter((x) => x.checked).map((x) => x.dataset['do']!);
+      save(p);
+    });
+  }
+  // The list of parts follows the reader.
+  const parts = all<HTMLAnchorElement>('.lab__nav a', lab);
+  const watch = new IntersectionObserver(
+    (seen) => {
+      for (const s of seen) if (s.isIntersecting) for (const a of parts) a.hash === `#${s.target.id}` ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
+    },
+    { rootMargin: '-25% 0px -70%' },
+  );
+  for (const a of parts) watch.observe(document.querySelector(a.hash)!);
   resume.addEventListener('click', () => {
     const at = all<HTMLElement>('[data-sub], input[data-step]', lab).find((x) => {
       if (x instanceof HTMLInputElement) return !x.checked;
@@ -187,6 +245,14 @@ document.addEventListener('keydown', (e) => {
 });
 dialog.addEventListener('click', (e) => {
   if (e.target === dialog) dialog.close();
+});
+dialog.addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  const stops: HTMLElement[] = [field, ...all<HTMLElement>('a', list)];
+  const to = stops[stops.indexOf(document.activeElement as HTMLElement) + (e.key === 'ArrowDown' ? 1 : -1)];
+  if (!to) return;
+  e.preventDefault();
+  to.focus();
 });
 field.addEventListener('keydown', (e) => {
   // Enter would submit the form and close the dialog. Go to the first result instead.

@@ -1,0 +1,30 @@
+---
+/** Put this once, after the lists. It opens the level and the module to continue with, before the first paint. */
+---
+<script is:inline>
+  {
+    const openNext = () => {
+    let done = {};
+    try { done = JSON.parse(localStorage.getItem('runscloud:progress:1')).done ?? {}; } catch {}
+    const ids = (el) => (el.dataset.ids ?? '').split(' ').filter(Boolean);
+    const left = (el) => ids(el).some((i) => !done[i]);
+    const at = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
+    const want = new URLSearchParams(location.search).get('with');
+    for (const list of document.querySelectorAll('[data-levels]')) {
+      const tabs = [...list.children];
+      const pane = (t) => document.getElementById(t.getAttribute('aria-controls'));
+      const on = tabs.find((t) => at && pane(t).contains(at)) ?? tabs.find((t) => t.dataset.tab === want) ?? tabs.find(left) ?? tabs[0];
+      for (const t of tabs) { t.setAttribute('aria-selected', String(t === on)); t.tabIndex = t === on ? 0 : -1; pane(t).hidden = t !== on; }
+    }
+    for (const box of document.querySelectorAll('.modules')) {
+      const all = [...box.querySelectorAll('.module')];
+      const on = all.find((m) => at && m.contains(at)) ?? all.find(left) ?? all[0];
+      for (const m of all) m.open = m === on;
+    }
+    if (at && document.readyState !== 'loading') at.scrollIntoView();
+    };
+    openNext();
+    // A link to a module also works when this page is open already.
+    addEventListener('hashchange', openNext);
+  }
+</script>

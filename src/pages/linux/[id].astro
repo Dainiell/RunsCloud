@@ -146,11 +146,13 @@ const entries = [...new Set(learn.map((l) => l.g))];
 </Base>
 <script>
   import type { Checked } from '../../scripts/guide';
+  import { cheer } from '../../scripts/cheer';
   import { load } from '../../scripts/progress';
   const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
   const key = $('[data-stages]').dataset['stages']!;
   document.addEventListener('mission:checked', (e) => {
-    const { results } = (e as CustomEvent<Checked>).detail;
+    const { results, ran, saved } = (e as CustomEvent<Checked>).detail;
+    const was = !$('[data-solved]').hidden;
     document.querySelectorAll<HTMLElement>('#practice .goal').forEach((g, i) => {
       g.dataset['ok'] = String(results[i]);
       g.querySelector('[data-word]')!.textContent = results[i] ? ', done' : ', not done yet';
@@ -160,6 +162,7 @@ const entries = [...new Set(learn.map((l) => l.g))];
     const text = `${good} of ${results.length} goals done`;
     if (status.textContent !== text) status.textContent = text;
     $('[data-solved]').hidden = good !== results.length;
+    if (!was && good === results.length && (ran || saved)) cheer($('.term'));
     // The terminal saves a solved task right after this event.
     queueMicrotask(() => {
       const solved = good === results.length || !!load().done[key];

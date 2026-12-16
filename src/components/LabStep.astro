@@ -1,12 +1,15 @@
 ---
-/** One step of a lab. It opens by itself when the step before it is done. */
-interface Props { part: string; n: number; of: number; title: string; see: string }
-const { part, n, of, title, see } = Astro.props;
+/** One step of a lab. It opens by itself when the step before it is done. Always the same order: where, do this, what you should see. */
+const places = { browser: 'In your browser, in the Azure portal', bash: 'In your Bash window, in the lab folder', computer: 'On your computer' };
+interface Props { part: string; n: number; of: number; title: string; see: string; where?: keyof typeof places }
+const { part, n, of, title, see, where = 'bash' } = Astro.props;
+const icon = { browser: 'M3.500 5h17v14h-17zM3.500 9h17', bash: 'M3.500 5h17v14h-17zM7 9.500l3 2.500-3 2.500M12.500 15H17', computer: 'M4.500 5h15v10h-15zM2.500 19h19' }[where];
 ---
 <details class="lab-step" data-sub={`${part}-${n}`} open={n === 1}>
   <summary><span class="num">{n}</span><span>{title}<span class="visually-hidden" data-word></span></span></summary>
   <div>
-    <slot />
+    <p class="where"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d={icon} /></svg>{places[where]}</p>
+    <div class="do"><h4>Do this</h4><slot /></div>
     <div class="see"><h4>What you should see</h4><p>{see}</p></div>
     <button class="btn btn--main needs-js" type="button" data-sub-done>{n === of ? 'I see this, finish this part' : 'I see this, next step'}</button>
   </div>

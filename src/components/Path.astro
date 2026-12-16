@@ -1,0 +1,14 @@
+---
+/** The parts of every task as one connected line. Each part opens that part of a real task. */
+import Icon from './Icon.astro';
+import type { Icon as Name } from '../data/pictures';
+interface Props { id: string; title: string; about: string; steps: { name: string; what: string; icon: Name; href: string }[] }
+const { id, title, about, steps } = Astro.props;
+---
+<section class="path" aria-labelledby={id}>
+  <h2 id={id}>{title}</h2>
+  <p class="muted">{about}</p>
+  <ol class="plain" style={`--n: ${steps.length}`}>
+    {steps.map((s, i) => <li><a class="path__go" href={s.href}><Icon name={s.icon} /><b>{i + 1}. {s.name}</b><span>{s.what}</span></a></li>)}
+  </ol>
+</section>

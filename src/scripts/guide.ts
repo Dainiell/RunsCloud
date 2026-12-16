@@ -11,7 +11,7 @@ const id = root.dataset['guide']!;
 const steps = guides[id]!.steps;
 const pages = [...root.querySelectorAll<HTMLElement>('[data-page]')];
 const at = root.querySelector('[data-at]')!;
-const bar = root.querySelector<HTMLElement>('[data-fill-bar]')!;
+const segs = [...root.querySelectorAll<HTMLElement>('.segs i')];
 const back = document.querySelector<HTMLElement>('[data-back]')!;
 const key = `runscloud:guide:${id}`;
 
@@ -34,7 +34,10 @@ const show = () => {
   });
   back.hidden = true;
   at.textContent = `Step ${now} of ${steps.length}`;
-  bar.style.setProperty('--share', `${(100 * done.size) / steps.length}%`);
+  segs.forEach((s, n) => {
+    s.classList.toggle('is-done', done.has(n + 1));
+    s.classList.toggle('is-now', n + 1 === now);
+  });
   remember();
 };
 const say = (text: string) => {

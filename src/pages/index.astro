@@ -64,6 +64,7 @@ const peek = ['ls', 'grep', 'tail', 'chmod', 'find', 'df', 'ps', 'curl', 'ssh', 
                   <li><a class:list={['leaf', n === 0 && 'is-here']} href={`/roadmap#${s.id}`} data-stop={ids(s)}><span class="num">{n + 1}</span><span>{s.title}</span><small>{n === 0 ? 'Start here' : `0 of ${s.topics.length}`}</small></a></li>
                 ))}
               </ol>
+              <i class="meter" data-share={items.map((i) => i.id).join(' ')}></i>
               <p class="small"><span data-count={items.map((i) => i.id).join(' ')}>0 of {items.length}</span> practice tasks done</p>
               <a class="btn" href={`/roadmap#${t.id}`}>Open {t.name}</a>
             </div>
@@ -115,5 +116,15 @@ const peek = ['ls', 'grep', 'tail', 'chmod', 'find', 'df', 'ps', 'curl', 'ssh', 
     const n = days[i];
     if (n === null) el.dataset['later'] = '';
     else if (n) el.dataset['n'] = String(Math.min(n, 3));
+    if (n === null) return;
+    // Point at a day to read it.
+    const note = document.querySelector<HTMLElement>('[data-active]')!;
+    const at = new Date();
+    at.setDate(at.getDate() - (((at.getDay() + 6) % 7) + 21 - i));
+    el.addEventListener('pointerenter', () => {
+      note.dataset['was'] ??= note.textContent!;
+      note.textContent = `${at.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}: ${n || 'nothing'} finished`;
+    });
+    el.addEventListener('pointerleave', () => (note.textContent = note.dataset['was']!));
   });
 </script>

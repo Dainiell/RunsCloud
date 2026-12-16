@@ -60,11 +60,19 @@ export function activity(done: Progress['done'], now = new Date()): { streak: nu
 
 /** Mark finished work on lists, and point "continue" buttons at the next open item. */
 export function paint(root: ParentNode = document): void {
-  const { done } = load();
+  const { done, steps } = load();
   for (const el of root.querySelectorAll<HTMLElement>('[data-state-of]')) {
-    if (!done[el.dataset['stateOf']!]) continue;
-    el.textContent = 'Done';
-    el.className = 'state state--done';
+    const id = el.dataset['stateOf']!;
+    if (done[id]) {
+      el.textContent = 'Done';
+      el.className = 'state state--done';
+    } else if (steps[id]?.length && el.closest('.work')) el.textContent = 'Started';
+  }
+  // In a course, one row says where to go now.
+  const open = root.querySelector<HTMLElement>('.modules [data-state-of]:not(.state--done)');
+  if (open) {
+    open.closest('.work')!.classList.add('is-next');
+    if (open.textContent === 'Open') open.textContent = Object.keys(done).length ? 'Next' : 'Start here';
   }
   for (const el of root.querySelectorAll<HTMLElement>('[data-done-of]')) {
     const yes = !!done[el.dataset['doneOf']!];
@@ -87,6 +95,10 @@ export function paint(root: ParentNode = document): void {
     const ids = el.dataset['count']!.split(' ').filter(Boolean);
     el.textContent = `${ids.filter((i) => done[i]).length} of ${ids.length}`;
   }
+  for (const el of root.querySelectorAll<HTMLElement>('[data-percent]')) {
+    const ids = el.dataset['percent']!.split(' ');
+    el.textContent = `${Math.round((100 * ids.filter((i) => done[i]).length) / ids.length)}%`;
+  }
   for (const el of root.querySelectorAll<HTMLElement>('[data-share]')) {
     const ids = el.dataset['share']!.split(' ').filter(Boolean);
     el.style.setProperty('--share', `${(100 * ids.filter((i) => done[i]).length) / (ids.length || 1)}%`);
@@ -101,7 +113,7 @@ export function paint(root: ParentNode = document): void {
       box.querySelector('[data-next-name]')!.textContent = next.name;
       box.querySelector('[data-next-where]')!.textContent = next.where ?? '';
     }
-    el.textContent = (el.textContent ?? '').replace(/^Start/, next ? 'Continue' : 'Review');
+    el.textContent = (el.textContent ?? '').replace(/^Start(?: with task 1)?/, next ? 'Continue' : 'Review');
   }
 }
 
